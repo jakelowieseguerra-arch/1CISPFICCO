@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remittance Checker – 1CISP · FICCO</title>
+<link rel="icon" href="logo.png">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{--ink:#1c2430;--muted:#5b6470;--line:#d7dce5;--bg:#eef1f6;--card:#fff;--brand:#1e4fa0;--brand-dk:#123a80;--brand-lt:#2a63c0;--ye:#f2c200;--rd:#c8262f;--gy:#9aa3ae;--th:#eef2f8;--fail:#b42318;--failbg:#fdecea;--warn:#8a5c00;--warnbg:#fff6dd;--pass:#1a7f37;--passbg:#e8f5ec;color-scheme:light dark}
+  @media (prefers-color-scheme: dark){:root{--ink:#e9edf3;--muted:#9aa5b4;--line:#2f3946;--bg:#10151c;--card:#1a212b;--brand:#5b93e6;--th:#222b37;--fail:#ff8a80;--failbg:#3a1d1d;--warn:#f2c200;--warnbg:#342b10;--pass:#6fd08c;--passbg:#163023}}
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+  .top{display:flex;align-items:center;gap:14px;padding:14px 22px;color:#fff;background:linear-gradient(100deg,var(--brand-dk),#1e4fa0 60%,var(--brand-lt));border-bottom:5px solid;border-image:linear-gradient(90deg,var(--ye) 0 34%,var(--rd) 34% 67%,var(--gy) 67%) 1;box-shadow:0 2px 12px rgba(18,58,128,.25)}
+  .lg{width:54px;height:54px;border-radius:50%;object-fit:cover;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35),0 0 0 2px rgba(255,255,255,.55)}
+  .t1{font-weight:700;font-size:20px;line-height:1.2}.t2{font-size:12.5px;opacity:.85}
+  .nav{margin-left:auto}.nav a{color:#fff;text-decoration:none;font:600 13px/1 system-ui,sans-serif;padding:9px 12px;border-radius:6px}.nav a:hover{background:rgba(255,255,255,.15)}
+  .hero{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--brand);border-radius:10px;padding:22px 24px;margin-bottom:20px}
+  .hero h1{margin:0 0 6px;font-size:24px;color:var(--brand)}.hero p{margin:0;color:var(--muted)}
+  main{max-width:1280px;margin:0 auto;padding:24px 16px}
+  .drops{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:720px){.drops{grid-template-columns:1fr}}
+  .drop{background:var(--card);border:2px dashed var(--line);border-radius:12px;padding:20px;cursor:pointer;transition:border-color .15s}
+  .drop:hover,.drop.over{border-color:var(--brand)}
+  .drop.loaded{border-style:solid;border-color:var(--pass)}
+  .drop h2{margin:0 0 4px;font-size:16px}
+  .drop p{margin:0;color:var(--muted);font-size:14px}
+  .drop .file{margin-top:10px;font-weight:600;color:var(--pass);word-break:break-all}
+  .drop input{display:none}
+  .row{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin:16px 0}
+  label.dep{display:flex;flex-direction:column;font-size:14px;color:var(--muted)}
+  label.dep input{margin-top:4px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;width:220px}
+  button{background:#1e4fa0;color:#fff;border:0;border-radius:8px;padding:10px 18px;font:inherit;font-weight:600;cursor:pointer}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .privacy{font-size:13px;color:var(--muted);margin:0}
+  #status{margin:12px 0;color:var(--muted)}
+  .verdict{border-radius:12px;padding:18px 20px;margin:8px 0 18px;font-size:17px;font-weight:600}
+  .verdict.fail{background:var(--failbg);color:var(--fail)}
+  .verdict.pass{background:var(--passbg);color:var(--pass)}
+  .verdict.warn{background:var(--warnbg);color:var(--warn)}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+  @media(max-width:720px){.kpis{grid-template-columns:1fr 1fr}}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .kpi span{display:block;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .kpi b{font-size:19px;font-variant-numeric:tabular-nums}
+  .checks{list-style:none;padding:0;margin:0 0 22px}
+  .checks li{background:var(--card);border:1px solid var(--line);border-left:5px solid;border-radius:8px;padding:10px 14px;margin-bottom:8px}
+  .checks li.fail{border-left-color:var(--fail)} .checks li.warn{border-left-color:var(--warn)} .checks li.pass{border-left-color:var(--pass)}
+  .checks .tag{font-size:11px;font-weight:700;text-transform:uppercase;margin-right:8px;padding:2px 7px;border-radius:4px}
+  .fail .tag{background:var(--failbg);color:var(--fail)} .warn .tag{background:var(--warnbg);color:var(--warn)} .pass .tag{background:var(--passbg);color:var(--pass)}
+  .checks .d{color:var(--muted);font-size:14px;margin-top:3px}
+  h3{font-size:16px;margin:22px 0 8px}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:14px}
+  th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+  th:first-child,td:first-child{text-align:left}
+  th{background:var(--th);font-weight:600;font-size:13px}
+  tfoot td{font-weight:700;background:var(--th)}
+  .ok{color:var(--pass);font-weight:600} .no{color:var(--fail);font-weight:600}
+  .pbhead{display:flex;align-items:center;justify-content:space-between;margin-top:22px}
+  .pbhead h3{margin:0}
+  button.ghost{background:transparent;color:var(--brand);border:1px solid var(--brand);padding:7px 14px;font-size:13px}
+  .pbwrap{overflow-x:auto;margin-top:8px;border:1px solid #000;border-radius:4px}
+  table.pb{border:0;border-radius:0;font:11px/1.3 Arial,sans-serif;min-width:1040px;width:100%;background:#fff;color:#000}
+  .pb th,.pb td{border:1px solid #cfd4da;padding:4px 4px;text-align:right;white-space:nowrap}
+  .pb thead th{background:#fff;color:#000;font-weight:700;font-size:10px;text-align:center;vertical-align:middle}
+  .pb th.band{background:#ffff00;height:20px;padding:0}
+  .pb th.lh{color:#e00000;font-size:11px;background:#fff;min-width:52px}
+  .pb th.red{color:#e00000}.pb th.blue{color:#0b3fd6}
+  .pb tr.tot td{background:#000;color:#39ff14;font-weight:700;border-color:#333}
+  .pb td.g{background:#d9d9d9;color:#000;font-weight:700;text-align:center}
+  .pb td.pn{text-align:left}
+  .pb td.b{color:#0b3fd6}
+  .pb tbody tr.empty td:not(.g){color:#8a8a8a}
+  .pb tbody tr.empty td.b{color:#0b3fd6}
+  .note2{font-size:13px;color:var(--muted);margin:8px 0 0}
+  .hidden{display:none}
+  footer.note{max-width:1280px;margin:0 auto;padding:8px 24px 32px;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<header class="top">
+  <img class="lg" src="logo.png" alt="1CISP logo">
+  <div><div class="t1">FICCO</div><div class="t2">1 Cooperative Insurance System of the Philippines</div></div>
+  <nav class="nav"><a href="index.html">Home</a></nav>
+</header>
+<main>
+  <section class="hero">
+    <h1>Monthly Remittance Checker</h1>
+    <p>Load the branch's two monthly workbooks to check the premium remittance before it is deposited and submitted.</p>
+  </section>
+  <div class="drops">
+    <label class="drop" id="dropLife">
+      <h2>1. 1CISP Life Report</h2>
+      <p>The workbook with BREAKDOWN, SUMMARY BREAKDOWN and DEPOSIT SLIP.</p>
+      <div class="file"></div>
+      <input type="file" accept=".xlsx,.xlsm,.xls">
+    </label>
+    <label class="drop" id="dropLppi">
+      <h2>2. LPPI &amp; SII Report</h2>
+      <p>The workbook with the Summary sheet and the LPP / SII member sheets.</p>
+      <div class="file"></div>
+      <input type="file" accept=".xlsx,.xlsm,.xls">
+    </label>
+  </div>
+  <div class="row">
+    <label class="dep">Amount deposited (optional)
+      <input id="deposit" inputmode="decimal" placeholder="Read from DEPOSIT SLIP">
+    </label>
+    <label class="dep">Analyst
+      <input id="analyst" value="JLJS" style="width:110px">
+    </label>
+    <button id="run" disabled>Check remittance</button>
+  </div>
+  <p class="privacy">Your files are read in this browser only. Nothing is uploaded or stored.</p>
+  <div id="status"></div>
+  <section id="out" class="hidden">
+    <div id="verdict" class="verdict"></div>
+    <div class="kpis" id="kpis"></div>
+    <ul class="checks" id="checks"></ul>
+    <div class="pbhead"><h3>Plan breakdown</h3><button id="copy" class="ghost">Copy for Excel</button></div>
+    <div class="pbwrap"><table id="plans" class="pb"></table></div>
+    <p class="note2" id="pbnote"></p>
+  </section>
+</main>
+<footer class="note">The checker finds totals by their labels (PLAN, NET PREMIUM, SUBTOTAL, TOTAL PREMIUM, Net Remittance), so rows can move from month to month.</footer>
+
+<script>
+/* Remittance checker core. Works with SheetJS (XLSX) workbooks read with {cellDates:true}. */
+(function (root) {
+  const norm = s => String(s == null ? '' : s).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const isNum = v => typeof v === 'number' && isFinite(v);
+  const r2 = v => Math.round(v * 100) / 100;
+  const eq = (a, b, tol = 0.01) => Math.abs((a || 0) - (b || 0)) < tol;
+  const MONTHS = ['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
+
+  function cells(ws) {
+    const out = [];
+    if (!ws) return out;
+    for (const k of Object.keys(ws)) {
+      if (k[0] === '!') continue;
+      const m = /^([A-Z]+)(\d+)$/.exec(k);
+      if (!m) continue;
+      let c = 0; for (const ch of m[1]) c = c * 26 + ch.charCodeAt(0) - 64;
+      const cell = ws[k];
+      out.push({ addr: k, r: +m[2], c, v: cell.v, f: cell.f, t: cell.t });
+    }
+    return out;
+  }
+  function grid(ws) {
+    const list = cells(ws), byRow = new Map(), byAddr = new Map();
+    for (const x of list) {
+      if (!byRow.has(x.r)) byRow.set(x.r, []);
+      byRow.get(x.r).push(x); byAddr.set(x.r + ':' + x.c, x);
+    }
+    for (const a of byRow.values()) a.sort((p, q) => p.c - q.c);
+    return {
+      list,
+      row: r => byRow.get(r) || [],
+      at: (r, c) => byAddr.get(r + ':' + c),
+      find: pred => list.filter(x => typeof x.v === 'string' && pred(norm(x.v), x)).sort((a, b) => a.r - b.r || a.c - b.c)[0],
+      rightNum: (r, c) => (byRow.get(r) || []).find(x => x.c > c && isNum(x.v))
+    };
+  }
+  const sheetByName = (wb, want) => {
+    const n = wb.SheetNames.find(s => norm(s) === norm(want));
+    return n ? wb.Sheets[n] : null;
+  };
+  function monthOf(v) {
+    if (v instanceof Date) return v.getFullYear() + '-' + String(v.getMonth() + 1).padStart(2, '0');
+    if (typeof v === 'string') {
+      const u = v.toUpperCase();
+      const i = MONTHS.findIndex(m => u.includes(m));
+      const y = /(20\d\d)/.exec(u);
+      if (i >= 0 && y) return y[1] + '-' + String(i + 1).padStart(2, '0');
+    }
+    return null;
+  }
+  const monthLabel = k => k ? MONTHS[+k.slice(5) - 1][0] + MONTHS[+k.slice(5) - 1].slice(1).toLowerCase() + ' ' + k.slice(0, 4) : 'not found';
+
+  // ---------- Life report ----------
+  function readLife(wb) {
+    const res = { errors: [] };
+    const bws = sheetByName(wb, 'BREAKDOWN');
+    if (!bws) { res.errors.push('No BREAKDOWN sheet found in the Life report.'); return res; }
+    const g = grid(bws);
+    const plan = g.find(n => n === 'PLAN');
+    if (!plan) { res.errors.push('Could not find the PLAN header on BREAKDOWN.'); return res; }
+    const hr = g.row(plan.r), col = {};
+    for (const x of hr) {
+      const n = norm(x.v);
+      if (n.startsWith('GROSS')) col.gross = x.c;
+      else if (n.startsWith('SERVICEFEE')) col.fee = x.c;
+      else if (n === 'MSCF') col.mscf = x.c;
+      else if (n.startsWith('NETPREMIUM')) col.net = x.c;
+      else if (n.startsWith('NOOFACCOUNTS')) col.acct = x.c;
+    }
+    const val = (r, c) => { const x = c && g.at(r, c); return x && isNum(x.v) ? x.v : 0; };
+    const has = (r, c) => { const x = c && g.at(r, c); return !!(x && isNum(x.v)); };
+    const plans = []; let r = plan.r + 1, subtotal = null;
+    const lastRow = Math.max(...g.list.map(x => x.r));
+    for (; r <= lastRow; r++) {
+      const nm = g.at(r, plan.c);
+      if (!nm || typeof nm.v !== 'string') continue;
+      if (['SUBTOTAL', 'TOTAL'].includes(norm(nm.v))) { subtotal = { net: val(r, col.net), gross: val(r, col.gross), acct: val(r, col.acct), row: r }; break; }
+      plans.push({ name: nm.v.trim(), row: r, gross: val(r, col.gross), fee: val(r, col.fee), mscf: val(r, col.mscf),
+        net: val(r, col.net), acct: val(r, col.acct), hasGross: has(r, col.gross),
+        typed: [col.gross, col.fee].some(c => { const x = c && g.at(r, c); return x && isNum(x.v) && !x.f && x.v !== 0; }) });
+    }
+    res.plans = plans; res.subtotal = subtotal;
+    // adjustments subtotal
+    const adj = g.find((n, x) => n.startsWith('ADJUSTMENT') && x.c === plan.c);
+    res.adjNet = 0;
+    if (adj) {
+      let found = false;
+      for (let k = adj.r + 1; k <= Math.min(lastRow, adj.r + 30); k++) {
+        const nm = g.at(k, plan.c);
+        if (nm && ['SUBTOTAL', 'TOTAL'].includes(norm(nm.v))) { res.adjNet = val(k, col.net); found = true; break; }
+        if (nm && /^GRANDTOTAL/.test(norm(nm.v))) break;
+      }
+      if (!found) { const y = g.rightNum(adj.r, adj.c); res.adjNet = y ? y.v : 0; }
+    }
+    res.hasMscfCol = col.mscf != null;
+    const bname = g.find(n => n.endsWith('BRANCH'));
+    if (bname) res.branch = String(bname.v).replace(/branch/i, '').trim();
+    // grand total block: typed values where formulas are expected
+    const gt = g.find((n, x) => n === 'GRANDTOTAL' && x.c === plan.c);
+    res.typedGrand = [];
+    if (gt) {
+      for (let k = gt.r + 1; k <= gt.r + 30; k++) {
+        const nm = g.at(k, plan.c); if (!nm) continue;
+        for (const [label, c] of [['gross', col.gross], ['fee', col.fee]]) {
+          const x = c && g.at(k, c);
+          if (x && isNum(x.v) && !x.f && x.v !== 0) res.typedGrand.push({ name: String(nm.v).trim(), label, addr: x.addr, v: x.v });
+        }
+      }
+    }
+    const mc = g.find(n => n.startsWith('MONTHCOVERED'));
+    if (mc) { const x = g.row(mc.r).find(y => y.c > mc.c); res.breakdownMonth = monthOf(x && x.v) || monthOf(mc.v); }
+
+    // SUMMARY BREAKDOWN
+    const sws = sheetByName(wb, 'SUMMARY BREAKDOWN');
+    if (sws) {
+      const s = grid(sws);
+      const pick = test => { const x = s.find(test); const y = x && s.rightNum(x.r, x.c); return y ? y.v : null; };
+      res.summary = {
+        totalRemittance: pick(n => n.startsWith('TOTALREMIT')),
+        totalInsured: pick(n => n.startsWith('TOTALINSURED')),
+        bankCharge: pick(n => n.includes('BANKCHARGE')),
+        netRemittance: pick(n => n.startsWith('NETREMIT'))
+      };
+      const tl = s.find(n => n.startsWith('TOTALREMIT'));
+      res.summaryItems = tl ? s.list.filter(x => x.c === tl.c && typeof x.v === 'string' && !/^(TOTALREMIT|TOTALINSURED|NETREMIT)/.test(norm(x.v)))
+        .map(x => { const y = s.rightNum(x.r, x.c); return y && y.v ? { label: x.v.replace(/\s+/g, ' ').trim(), v: y.v } : null; }).filter(Boolean) : [];
+      const m = s.find(n => n.startsWith('MONTHCOVERED'));
+      res.summaryMonth = m ? monthOf(m.v) : null;
+      res.summaryMonthText = m ? m.v : null;
+    } else res.errors.push('No SUMMARY BREAKDOWN sheet found in the Life report.');
+
+    const dws = sheetByName(wb, 'DEPOSIT SLIP');
+    if (dws) {
+      const nums = cells(dws).filter(x => isNum(x.v) && x.v > 0);
+      res.deposit = nums.length ? Math.max(...nums.map(x => x.v)) : null;
+    }
+    if (res.deposit == null) {
+      const td = g.find(n => n.startsWith('TOTALAMOUNTOFDEPOSIT'));
+      const y = td && g.rightNum(td.r, td.c); if (y) res.deposit = y.v;
+    }
+    return res;
+  }
+
+  // ---------- LPPI & SII report ----------
+  const PRODUCT_LABEL = { LPP: 'LPP', LPPGC: 'LPP GC', SIIREGULAR: 'SII regular', SIIPREFERRED: 'SII Preferred', SIIINFRA: 'SII Infra', SIILAB: 'SII LAB' };
+  function readLppi(wb) {
+    const res = { errors: [], products: {} };
+    const ws = sheetByName(wb, 'Summary');
+    if (!ws) { res.errors.push('No Summary sheet found in the LPPI & SII report.'); return res; }
+    const g = grid(ws);
+    const tp = g.find(n => n === 'TOTALPREMIUM');
+    const ti = g.find(n => n.startsWith('TOTALOFINSURED') || n.startsWith('TOTALINSURED'));
+    const lpp = g.find(n => n === 'LPP');
+    if (!tp || !lpp) { res.errors.push('Could not find the TOTAL PREMIUM row or product headers on Summary.'); return res; }
+    const heads = g.row(lpp.r).filter(x => PRODUCT_LABEL[norm(x.v)]);
+    heads.forEach((h, i) => {
+      const end = i + 1 < heads.length ? heads[i + 1].c - 1 : h.c + 3;
+      const inRange = (row) => g.row(row).filter(x => x.c >= h.c && x.c <= end);
+      const prem = tp ? inRange(tp.r).find(x => isNum(x.v)) : null;
+      const insC = ti ? inRange(ti.r).find(x => x.v != null && x.v !== '') : null;
+      let ins = null;
+      if (insC) ins = isNum(insC.v) ? insC.v : (m => m ? +m[0] : null)(/\d+/.exec(String(insC.v)));
+      res.products[norm(h.v)] = { label: PRODUCT_LABEL[norm(h.v)], premium: prem ? prem.v : 0, insureds: ins };
+    });
+    const m = g.find(n => n.includes('FORTHEMONTHOF'));
+    res.month = m ? monthOf(m.v) : null;
+
+    // Plan Summary premiums (optional sheet built in Excel)
+    const ps = sheetByName(wb, 'Plan Summary');
+    if (ps) {
+      const p = grid(ps);
+      const hdr = p.find(n => n === 'PLANNAME');
+      const premCols = p.row(hdr ? hdr.r : 1).filter(x => norm(x.v) === 'PREMIUM').map(x => x.c);
+      const totalPremCol = premCols.length ? Math.max(...premCols) : null;
+      res.planSummary = {};
+      if (hdr && totalPremCol) for (const x of p.list.filter(y => y.c === hdr.c && y.r > hdr.r && typeof y.v === 'string')) {
+        const v = p.at(x.r, totalPremCol); res.planSummary[norm(x.v)] = v && isNum(v.v) ? v.v : 0;
+      }
+      const ni = p.find(n => n === 'NOOFINSUREDS');
+      res.planSummaryIns = {};
+      if (hdr && ni) for (const x of p.list.filter(y => y.c === hdr.c && y.r > hdr.r && typeof y.v === 'string')) {
+        const m = p.at(x.r, ni.c), f = p.at(x.r, ni.c + 1);
+        res.planSummaryIns[norm(x.v)] = (m && isNum(m.v) ? m.v : 0) + (f && isNum(f.v) ? f.v : 0);
+      }
+    }
+
+    // "Others" or blank gender on member rows
+    res.genderIssues = [];
+    for (const name of wb.SheetNames) {
+      const s = grid(wb.Sheets[name]);
+      const gh = s.find(n => /^GENDER(MF)?$/.test(n));
+      if (!gh) continue;
+      for (const x of s.list) {
+        if (x.c !== gh.c || x.r <= gh.r) continue;
+        if (typeof x.v === 'string' && /^others?$/i.test(x.v.trim())) res.genderIssues.push({ sheet: name, addr: x.addr });
+      }
+    }
+    return res;
+  }
+
+
+  // ---------- Plan breakdown (Plan Summary layout), counted from member rows ----------
+  const PLAN_ROWS = ['MSCF 150','MSCF 460','MSCF 250','MSCF 350','MSCF 800','MSCF TRINITY','MAF I','MAF II','KOOPAMILYA','RS/IS','LPPI PCL','LPPI GC','LPPI','LPPI FICA','SII','SII PREFERRED','SII INFRA','SII LAB','SIP','IBLISS','GYRT MB','GYRT EMPLOYEES','GYRT OFFICERS/VOLUNTEERS','ICARD'];
+  const LIFE_SHEET_RULES = [['MSCF 150', /^PLAN(100|150)$/], ['MSCF 460', /^PLAN(365|460)$/], ['MSCF 250', /FORTITUDE|^PLAN250$/], ['MSCF 350', /FAITH|^PLAN350$/], ['MSCF 800', /^PLAN800$/], ['MSCF TRINITY', /TRINITY/], ['MAF I', /^MAF(1|I)$/], ['MAF II', /^MAF(2|II)$/], ['KOOPAMILYA', /^MBA/], ['RS/IS', /^RSIS/], ['LPPI PCL', /PTCASH|^LPPPCL/], ['SIP', /^SIP$/]];
+  const LPPI_SHEET_RULES = [['LPPI GC', /^LPPGC/], ['LPPI', /^LPP(?!GC)/], ['SII PREFERRED', /PREFERRED/], ['SII LAB', /LAB/], ['SII INFRA', /INFRA/], ['SII', /^SII/]];
+  const BREAKDOWN_OF = { 'MSCF 150': ['MSCF100', 'MSCF150'], 'MSCF 460': ['MSCF365', 'MSCF460'], 'MSCF 250': ['FORTITUDE', 'MSCF250'], 'MSCF 350': ['FAITH', 'MSCF350'], 'MSCF 800': ['MSCF800'], 'MSCF TRINITY': ['TRINITY', 'MSCFTRINITY'], 'MAF I': ['MAF1', 'MAFI'], 'MAF II': ['MAF2', 'MAFII'], 'KOOPAMILYA': ['KOOPAMILYAMBA', 'KOOPAMILYA', 'MBAUPGRADE', 'MBAUPGRADED'], 'LPPI PCL': ['LPPPCL'], 'LPPI GC': ['LPPGC'], 'LPPI': ['LPP'], 'SII': ['SPP', 'SII'], 'SII PREFERRED': ['SPPPREFERRED', 'SIIPREFERRED'], 'SII INFRA': ['SPPINFRAFUND', 'SIIINFRA'], 'SII LAB': ['SPPCOOPLAB', 'SIILAB'], 'SIP': ['SIP', 'STUDENTINSURANCEPLAN'] };
+  const ruleFor = (rules, sheet) => { const n = norm(sheet); const hit = rules.find(([, re]) => re.test(n)); return hit ? hit[0] : null; };
+
+  // Reads one member sheet: finds the GENDER header, then the Sum Insured / Premium / Status / FICA columns by label.
+  function readMembers(ws) {
+    if (!ws) return null;
+    const g = grid(ws);
+    const gh = g.list.filter(x => typeof x.v === 'string' && /^GENDER(MF)?$/.test(norm(x.v))).sort((a, b) => a.r - b.r)[0];
+    if (!gh) return null;
+    const hdr = [...g.row(gh.r), ...g.row(gh.r + 1)].filter(x => typeof x.v === 'string');
+    const main = g.row(gh.r).filter(x => typeof x.v === 'string');
+    const pick = (cells, res) => { for (const re of res) { const x = cells.find(y => re.test(norm(y.v))); if (x) return x.c; } return null; };
+    const col = {
+      si: pick(hdr, [/^SUMINSURED/, /^AMOUNTOFCOVERAGE/, /^WORTHOFSERVICE/, /SUMINSURED/]),
+      prem: pick(main, [/^PREMIUMDUETO1CISP/, /^PREMIUMDUE/, /^PREMIUMPAID/, /^NETPREMIUM/, /PREMIUMDUE/]),
+      status: pick(hdr, [/^STATUSOFCOVERAGE/]),
+      fica: pick(hdr, [/^TOTALDUEFICA/, /^PREMIUMDUEFICA/])
+    };
+    const o = { mN: 0, mSA: 0, mP: 0, fN: 0, fSA: 0, fP: 0, new: 0, mFica: 0, fFica: 0, others: [], missing: [], missingP: 0, cols: col };
+    const nameCols = hdr.filter(x => /NAME|SURNAME/.test(norm(x.v)) && !/CLIENT/.test(norm(x.v))).map(x => x.c);
+    // members with a name and a premium but no gender
+    if (col.prem != null) for (const p of g.list) {
+      if (p.c !== col.prem || p.r <= gh.r || !isNum(p.v) || p.v === 0 || (p.f && /SUM\(/i.test(p.f))) continue;
+      const gx = g.at(p.r, gh.c);
+      if (gx && String(gx.v).trim() !== '') continue;
+      if (!nameCols.some(c => { const n = g.at(p.r, c); return n && typeof n.v === 'string' && n.v.trim(); })) continue;
+      o.missing.push(XLSX_addr(gh.c, p.r)); o.missingP += p.v;
+    }
+    const num = (r, c) => { if (c == null) return 0; const x = g.at(r, c); return x && isNum(x.v) ? x.v : 0; };
+    for (const x of g.list) {
+      if (x.c !== gh.c || x.r <= gh.r) continue;
+      if (typeof x.v !== 'string') continue;
+      const v = x.v.trim().toUpperCase();
+      const sex = v === 'M' || v === 'MALE' ? 'm' : v === 'F' || v === 'FEMALE' ? 'f' : null;
+      if (!sex) { if (/^OTHERS?$/.test(v)) o.others.push(x.addr); continue; }
+      o[sex + 'N']++; o[sex + 'SA'] += num(x.r, col.si); o[sex + 'P'] += num(x.r, col.prem); o[sex + 'Fica'] += num(x.r, col.fica);
+      const st = col.status != null && g.at(x.r, col.status);
+      if (st && /^(N|NEW)$/i.test(String(st.v).trim())) o.new++;
+    }
+    return o;
+  }
+  function XLSX_addr(c, r) { let s = ''; c = c; while (c > 0) { const m = (c - 1) % 26; s = String.fromCharCode(65 + m) + s; c = Math.floor((c - 1) / 26); } return s + r; }
+  const KEYS = ['mN', 'mSA', 'mP', 'fN', 'fSA', 'fP', 'new', 'mFica', 'fFica'];
+  const sumAll = list => { const o = {}; for (const k of KEYS) o[k] = list.reduce((a, x) => a + (x[k] || 0), 0); return o; };
+  function textRightOf(ws, test) {
+    if (!ws) return null; const g = grid(ws), x = g.find(test); if (!x) return null;
+    const y = g.row(x.r).find(z => z.c > x.c && typeof z.v === 'string' && z.v.trim()); return y ? y.v.trim() : null;
+  }
+
+  function planBreakdown(lifeWb, lppiWb, life) {
+    const groups = {}, sources = {}, others = [], missing = [];
+    const take = (wb, rules) => {
+      if (!wb) return;
+      for (const sheet of wb.SheetNames) {
+        const plan = ruleFor(rules, sheet); if (!plan) continue;
+        const m = readMembers(wb.Sheets[sheet]); if (!m) continue;
+        (groups[plan] = groups[plan] || []).push(m); (sources[plan] = sources[plan] || []).push(sheet);
+        m.others.forEach(a => others.push(sheet + '!' + a));
+        if (m.missing.length) missing.push({ plan, sheet, cells: m.missing, premium: m.missingP });
+      }
+    };
+    take(lifeWb, LIFE_SHEET_RULES); take(lppiWb, LPPI_SHEET_RULES);
+    const rows = [];
+    for (const name of PLAN_ROWS) {
+      let src = null, from = '';
+      if (name === 'LPPI FICA') {
+        if (groups['LPPI']) { const t = sumAll(groups['LPPI']); src = { mP: t.mFica, fP: t.fFica }; from = sources['LPPI'].join(' + ') + ' (Total Due FICA)'; }
+      } else if (groups[name]) { src = sumAll(groups[name]); from = sources[name].join(' + '); }
+      const r = { name, from, mN: 0, mSA: 0, mP: 0, fN: 0, fSA: 0, fP: 0, adj: 0, new: 0, reinst: 0 };
+      if (src) for (const k of ['mN', 'mSA', 'mP', 'fN', 'fSA', 'fP', 'new']) r[k] = src[k] || 0;
+      r.has = !!src && [r.mN, r.fN, r.mP, r.fP].some(v => v);
+      r.renewal = name === 'LPPI FICA' ? 0 : r.mN + r.fN - r.new - r.reinst;
+      r.SA = r.mSA + r.fSA; r.P = r.mP + r.fP;
+      if (life && life.plans && BREAKDOWN_OF[name]) {
+        const bp = life.plans.filter(p => BREAKDOWN_OF[name].includes(norm(p.name)));
+        if (bp.length) { r.breakdownNet = bp.reduce((a, p) => a + p.net, 0); r.matches = eq(r.P, r.breakdownNet, 0.05); }
+      }
+      r.missingP = missing.filter(x => x.plan === name).reduce((a, x) => a + x.premium, 0);
+      r.missingN = missing.filter(x => x.plan === name).reduce((a, x) => a + x.cells.length, 0);
+      rows.push(r);
+    }
+    const lppiSum = lppiWb && sheetByName(lppiWb, 'Summary');
+    const branch = textRightOf(lppiSum, n => n.startsWith('BRANCH')) || (life && life.branch) || '';
+    return { rows, branch, others, missing };
+  }
+
+  // ---------- checks ----------
+  const MAP = { LPPGC: 'LPPGC', LPP: 'LPP', SPP: 'SIIREGULAR', SPPCOOPLAB: 'SIILAB', SIILAB: 'SIILAB', SIIPREFERRED: 'SIIPREFERRED', SPPPREFERRED: 'SIIPREFERRED', SPPINFRAFUND: 'SIIINFRA' };
+  const PS_MAP = { LPPGC: 'LPPIGC', LPP: 'LPPI', SIIREGULAR: 'SII', SIIPREFERRED: 'SIIPREFERRED', SIIINFRA: 'SIIINFRA', SIILAB: 'SIILAB' };
+
+  function check(life, lppi, opts = {}) {
+    const checks = [], add = (status, title, detail) => checks.push({ status, title, detail });
+    const peso = v => '₱' + (v == null ? '—' : Number(v).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+    const plans = (life.plans || []).filter(p => p.gross || p.net || p.acct);
+
+    // 1. arithmetic per plan
+    const bad = plans.filter(p => p.hasGross && !eq(p.gross - p.fee - p.mscf, p.net));
+    if (bad.length && life.hasMscfCol === false) add('warn', 'Net is not gross − service fee on some rows', bad.map(p => `${p.name}: gross − fee ${peso(p.gross - p.fee)}, net ${peso(p.net)} (difference ${peso(r2(p.gross - p.fee - p.net))})`).join('; ') + '. This BREAKDOWN has no MSCF column, so an MSCF commission would show up here; anything else is a typing or rounding difference.');
+    else if (bad.length) add('fail', 'Gross − fee − MSCF does not equal net', bad.map(p => `${p.name}: ${peso(p.gross - p.fee - p.mscf)} vs net ${peso(p.net)}`).join('; '));
+    else add('pass', 'Gross − fee − MSCF equals net on every plan row', `${plans.length} plan rows checked.`);
+
+    // 2. LPP/SII nets and counts vs LPPI & SII Summary
+    if (lppi && lppi.products && Object.keys(lppi.products).length) {
+      const rows = [];
+      for (const p of plans) {
+        const key = MAP[norm(p.name)]; if (!key) continue;
+        const src = lppi.products[key]; if (!src) continue;
+        p.lppiNet = src.premium; p.lppiIns = src.insureds;
+        const okNet = eq(p.net, src.premium), okIns = src.insureds == null || src.insureds === p.acct;
+        p.matchLppi = okNet && okIns;
+        if (!okNet) rows.push(`${p.name}: BREAKDOWN ${peso(p.net)}, LPPI & SII Summary ${peso(src.premium)}`);
+        if (!okIns) rows.push(`${p.name}: ${p.acct} accounts on BREAKDOWN, ${src.insureds} insureds on Summary`);
+      }
+      const missing = Object.keys(lppi.products).filter(k => lppi.products[k].premium && !plans.some(p => MAP[norm(p.name)] === k));
+      missing.forEach(k => rows.push(`${lppi.products[k].label} (${peso(lppi.products[k].premium)}) has no row on BREAKDOWN`));
+      if (rows.length) add('fail', 'LPP and SII rows do not match the LPPI & SII Summary', rows.join('; '));
+      else add('pass', 'LPP and SII nets and counts match the LPPI & SII Summary', 'Net premium and insured counts agree for every LPP and SII product.');
+
+      if (lppi.planSummary) {
+        const diffs = [];
+        for (const k of Object.keys(PS_MAP)) {
+          const src = lppi.products[k], ps = lppi.planSummary[PS_MAP[k]];
+          if (src && ps != null && !eq(src.premium, ps)) diffs.push(`${src.label}: Summary ${peso(src.premium)}, Plan Summary ${peso(ps)}`);
+        }
+        const idiffs = [];
+        if (lppi.planSummaryIns) for (const k of Object.keys(PS_MAP)) {
+          const src = lppi.products[k], n = lppi.planSummaryIns[PS_MAP[k]];
+          if (src && src.insureds != null && n != null && n !== src.insureds) idiffs.push(`${src.label}: ${src.insureds} typed on Summary, ${n} counted on Plan Summary`);
+        }
+        if (idiffs.length) add('warn', 'Typed insured counts differ from the member count', idiffs.join('; ') + '. Summary row 19 is typed by hand; Plan Summary counts the member rows.');
+        if (diffs.length) add('fail', 'Plan Summary premiums differ from the Summary sheet', diffs.join('; '));
+        else add('pass', 'Plan Summary premiums match the Summary sheet', 'LPPI, LPPI GC and all SII rows agree.');
+      }
+      if (lppi.genderIssues && lppi.genderIssues.length)
+        add('fail', `${lppi.genderIssues.length} member(s) have "Others" as gender`, 'Change each to Male or Female: ' + lppi.genderIssues.slice(0, 12).map(x => `${x.sheet}!${x.addr}`).join(', ') + (lppi.genderIssues.length > 12 ? ', …' : ''));
+      else if (lppi.genderIssues) add('pass', 'No "Others" genders', 'No member is marked Others.');
+    }
+
+    // 3. BREAKDOWN total vs SUMMARY BREAKDOWN
+    const st = life.subtotal, sum = life.summary || {};
+    if (st && sum.totalRemittance != null) {
+      const expected = st.net - (life.adjNet || 0);
+      const diff = r2(expected - sum.totalRemittance);
+      if (Math.abs(diff) < 0.01) add('pass', 'SUMMARY BREAKDOWN total matches BREAKDOWN', `${peso(sum.totalRemittance)} on both.`);
+      else {
+        const suspects = plans.filter(p => eq(p.net, Math.abs(diff))).map(p => p.name);
+        add('fail', `SUMMARY BREAKDOWN is ${peso(Math.abs(diff))} ${diff > 0 ? 'lower' : 'higher'} than BREAKDOWN`,
+          `BREAKDOWN net ${peso(expected)}, SUMMARY BREAKDOWN ${peso(sum.totalRemittance)}.` + (suspects.length ? ` Likely ${diff > 0 ? 'missing' : 'counted twice'}: ${suspects.join(', ')}.` : ''));
+      }
+      if (sum.totalInsured != null && st.acct) {
+        if (sum.totalInsured === st.acct) add('pass', 'Insured count matches', `${st.acct} on both sheets.`);
+        else add('fail', 'Insured count differs', `BREAKDOWN ${st.acct}, SUMMARY BREAKDOWN ${sum.totalInsured}.`);
+      }
+    }
+
+    // 4. deposit slip
+    const dep = opts.deposit != null ? opts.deposit : life.deposit;
+    if (dep != null && sum.netRemittance != null) {
+      if (eq(dep, sum.netRemittance)) add('pass', 'Deposit matches the net remittance', peso(dep));
+      else if ((life.summaryItems || []).some(x => eq(Math.abs(dep - sum.netRemittance), Math.abs(x.v))))
+        add('warn', 'Deposit differs from the net remittance by a listed deduction', `Deposit ${peso(dep)}, net remittance ${peso(sum.netRemittance)}. The ${peso(r2(Math.abs(dep - sum.netRemittance)))} difference matches "${life.summaryItems.find(x => eq(Math.abs(dep - sum.netRemittance), Math.abs(x.v))).label}" on SUMMARY BREAKDOWN. Confirm which amount should be deposited.`);
+      else add('fail', 'Deposit does not match the net remittance', `Deposit ${peso(dep)}, SUMMARY BREAKDOWN net remittance ${peso(sum.netRemittance)}, difference ${peso(r2(dep - sum.netRemittance))}.`);
+    } else if (dep == null) add('warn', 'No deposit amount found', 'Type the deposited amount in the box above to check it.');
+
+    // 5. months
+    const ms = [['BREAKDOWN', life.breakdownMonth], ['SUMMARY BREAKDOWN', life.summaryMonth], ['LPPI & SII Summary', lppi && lppi.month]].filter(x => x[1] !== undefined);
+    const found = ms.filter(x => x[1]);
+    const distinct = [...new Set(found.map(x => x[1]))];
+    if (distinct.length > 1) add('fail', 'The sheets name different months', ms.map(x => `${x[0]}: ${monthLabel(x[1])}`).join('; '));
+    else if (distinct.length === 1) add('pass', 'All sheets are for the same month', monthLabel(distinct[0]));
+
+    // 6. typed values
+    if (life.typedGrand && life.typedGrand.length)
+      add('warn', 'Typed numbers in the GRAND TOTAL block', 'These cells hold typed values instead of formulas, so they won\'t follow changes: ' + life.typedGrand.map(x => `${x.name} ${x.label} (${x.addr})`).join(', ') + '.');
+
+    if (opts.breakdown) {
+      const rows = opts.breakdown.rows.filter(r => r.has && r.breakdownNet !== undefined);
+      const off = rows.filter(r => !r.matches);
+      const miss = opts.breakdown.missing || [];
+      if (miss.length) {
+        const n = miss.reduce((a, x) => a + x.cells.length, 0);
+        add('fail', `${n} member${n > 1 ? 's have' : ' has'} no gender`, 'They are left out of the male and female columns. Fill in M or F: ' + miss.map(x => `${x.sheet} — ${x.cells.length} row${x.cells.length > 1 ? 's' : ''} (${x.cells.slice(0, 6).join(', ')}${x.cells.length > 6 ? ', …' : ''}), ${peso(x.premium)} premium`).join('; ') + '.');
+      }
+      const explained = r => r.missingP && eq(r.P + r.missingP, r.breakdownNet, 0.05);
+      const offReal = off.filter(r => !explained(r));
+      if (offReal.length) add('fail', 'Plan breakdown premiums differ from BREAKDOWN', offReal.map(r => `${r.name}: plan sheets ${peso(r.P)}, BREAKDOWN net ${peso(r.breakdownNet)}`).join('; '));
+      if (off.length && !offReal.length) add('pass', 'Plan breakdown premiums match BREAKDOWN once genders are filled in', `${rows.length} plans checked. The only gaps are the members with no gender.`);
+      else if (rows.length && !off.length) add('pass', 'Plan breakdown premiums match BREAKDOWN', `${rows.length} plans checked: male + female premium equals the BREAKDOWN net premium.`);
+      const noGender = opts.breakdown.rows.filter(r => !r.has && r.breakdownNet);
+      if (noGender.length) add('warn', 'Plans remitted with no member sheet', noGender.map(r => `${r.name} (${peso(r.breakdownNet)})`).join(', ') + (noGender.length > 1 ? ' are on BREAKDOWN but have no member sheet, so they show blank' : ' is on BREAKDOWN but has no member sheet, so it shows blank') + ' in the plan breakdown.');
+    }
+    const order = { fail: 0, warn: 1, pass: 2 };
+    checks.sort((a, b) => order[a.status] - order[b.status]);
+    return { checks, plans, totals: { net: st && st.net, acct: st && st.acct, deposit: dep, netRemittance: sum.netRemittance } };
+  }
+
+  const api = { readLife, readLppi, check, norm, planBreakdown, PLAN_ROWS };
+  if (typeof module !== 'undefined') module.exports = api; else root.RemitCheck = api;
+})(this);
+
+</script>
+<script>
+const files = { life: null, lppi: null };
+const $ = id => document.getElementById(id);
+const peso = v => v == null ? '—' : '₱' + Number(v).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const num = v => Number(v).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function wire(id, key) {
+  const box = $(id), input = box.querySelector('input');
+  const take = f => { if (!f) return; files[key] = f; box.classList.add('loaded'); box.querySelector('.file').textContent = f.name; $('run').disabled = !(files.life && files.lppi); };
+  input.addEventListener('change', () => take(input.files[0]));
+  box.addEventListener('dragover', e => { e.preventDefault(); box.classList.add('over'); });
+  box.addEventListener('dragleave', () => box.classList.remove('over'));
+  box.addEventListener('drop', e => { e.preventDefault(); box.classList.remove('over'); take(e.dataTransfer.files[0]); });
+}
+wire('dropLife', 'life'); wire('dropLppi', 'lppi');
+
+async function readBook(file, pick) {
+  const buf = await file.arrayBuffer();
+  const names = XLSX.read(buf, { bookSheets: true }).SheetNames;
+  return XLSX.read(buf, { cellDates: true, sheets: names.filter(pick) });
+}
+const tick = () => new Promise(r => setTimeout(r, 30));
+
+$('run').addEventListener('click', async () => {
+  $('run').disabled = true; $('out').classList.add('hidden');
+  try {
+    $('status').textContent = 'Reading the Life report…'; await tick();
+    const lifeWb = await readBook(files.life, n => !/^(VOUCHER|BREAKDOWN COPY)$/i.test(n.trim()));
+    $('status').textContent = 'Reading the LPPI & SII report (large files take a few seconds)…'; await tick();
+    const lppiWb = await readBook(files.lppi, n => !/SCANNED/i.test(n));
+    const life = RemitCheck.readLife(lifeWb);
+    const lppi = RemitCheck.readLppi(lppiWb);
+    const errs = [...(life.errors || []), ...(lppi.errors || [])];
+    if (errs.length) { $('status').textContent = errs.join(' ') + ' Check that each file is in the right box.'; return; }
+    const depTxt = $('deposit').value.replace(/[₱,\s]/g, '');
+    const breakdown = RemitCheck.planBreakdown(lifeWb, lppiWb, life);
+    const opts = { breakdown }; if (depTxt) opts.deposit = parseFloat(depTxt);
+    const res = RemitCheck.check(life, lppi, opts);
+    render(res, breakdown);
+    $('status').textContent = '';
+  } catch (e) {
+    console.error(e); $('status').textContent = 'Could not read the files: ' + e.message;
+  } finally { $('run').disabled = !(files.life && files.lppi); }
+});
+
+function render(res, breakdown) {
+  const fails = res.checks.filter(c => c.status === 'fail').length, warns = res.checks.filter(c => c.status === 'warn').length;
+  const v = $('verdict');
+  v.className = 'verdict ' + (fails ? 'fail' : warns ? 'warn' : 'pass');
+  v.textContent = fails ? `${fails} problem${fails > 1 ? 's' : ''} to fix before depositing` + (warns ? `, plus ${warns} to review` : '')
+    : warns ? `Totals agree. ${warns} item${warns > 1 ? 's' : ''} to review.` : 'Everything matches. Ready to deposit.';
+  const t = res.totals;
+  $('kpis').innerHTML = [['Net premium (BREAKDOWN)', peso(t.net)], ['Net remittance (summary)', peso(t.netRemittance)], ['Deposit', peso(t.deposit)], ['Accounts', t.acct == null ? '—' : t.acct.toLocaleString('en-PH')]]
+    .map(([a, b]) => `<div class="kpi"><span>${a}</span><b>${b}</b></div>`).join('');
+  $('checks').innerHTML = res.checks.map(c => `<li class="${c.status}"><span class="tag">${c.status === 'fail' ? 'Fix' : c.status === 'warn' ? 'Review' : 'OK'}</span><b>${esc(c.title)}</b><div class="d">${esc(c.detail)}</div></li>`).join('');
+  renderBreakdown(breakdown);
+  $('out').classList.remove('hidden');
+}
+let lastBreakdown = null;
+function renderBreakdown(b) {
+  lastBreakdown = b;
+  const analyst = esc($('analyst').value.trim()), branch = esc(b.branch);
+  const n0 = v => v ? Number(v).toLocaleString('en-PH') : '';
+  const m2 = v => v ? num(v) : '';
+  const T = k => b.rows.reduce((a, r) => a + (r[k] || 0), 0);
+  const head = `<thead>
+    <tr><th class="lh" rowspan="3">ANALYST</th><th class="lh" rowspan="3">BRANCH</th><th class="lh" rowspan="3">PLAN NAME</th><th class="band" colspan="14"></th></tr>
+    <tr><th>NO OF<br>INSURED</th><th rowspan="2">SUM ASSURED</th><th rowspan="2">PREMIUM</th><th>NO OF<br>INSURED</th><th rowspan="2">SUM ASSURED</th><th rowspan="2">PREMIUM</th>
+        <th rowspan="2" class="red">ADJUSTMENTS</th><th rowspan="2">NEW</th><th rowspan="2">RENEWAL</th><th rowspan="2">REINSTATED</th><th colspan="2" class="blue">NO OF INSUREDS</th><th rowspan="2" class="blue">SUM ASSURED</th><th rowspan="2" class="blue">PREMIUM</th></tr>
+    <tr><th>MALE</th><th>FEMALE</th><th class="blue">MALE</th><th class="blue">FEMALE</th></tr>
+    <tr class="tot"><td></td><td></td><td></td>${['mN','mSA','mP','fN','fSA','fP','adj','new','renewal','reinst','mN','fN','SA','P'].map(k => `<td>${num(T(k))}</td>`).join('')}</tr>
+  </thead>`;
+  const body = b.rows.map(r => `<tr${r.has ? '' : ' class="empty"'}${r.from ? ` title="From ${esc(r.from)}"` : ''}><td class="g">${analyst}</td><td class="g">${branch}</td><td class="g pn">${esc(r.name)}</td>
+    <td>${n0(r.mN)}</td><td>${m2(r.mSA)}</td><td>${m2(r.mP)}</td><td>${n0(r.fN)}</td><td>${m2(r.fSA)}</td><td>${m2(r.fP)}</td>
+    <td>${m2(r.adj)}</td><td>${n0(r.new)}</td><td>${Number(r.renewal).toLocaleString('en-PH')}</td><td>${n0(r.reinst)}</td>
+    <td class="b">${n0(r.mN)}</td><td class="b">${n0(r.fN)}</td><td class="b">${num(r.SA)}</td><td class="b">${num(r.P)}</td></tr>`).join('');
+  $('plans').innerHTML = head + '<tbody>' + body + '</tbody>';
+  const blanks = b.rows.filter(r => !r.has).map(r => r.name);
+  $('pbnote').textContent = 'Renewal = male + female − new − reinstated. Hover a row to see which sheet it comes from.' + (blanks.length ? ' Blank rows have no member sheet in either workbook: ' + blanks.join(', ') + '.' : '');
+}
+$('analyst').addEventListener('input', () => lastBreakdown && renderBreakdown(lastBreakdown));
+$('copy').addEventListener('click', async () => {
+  const b = lastBreakdown; if (!b) return;
+  const a = $('analyst').value.trim();
+  const hdr = ['ANALYST','BRANCH','PLAN NAME','NO OF INSURED MALE','SUM ASSURED','PREMIUM','NO OF INSURED FEMALE','SUM ASSURED','PREMIUM','ADJUSTMENTS','NEW','RENEWAL','REINSTATED','NO OF INSUREDS MALE','NO OF INSUREDS FEMALE','SUM ASSURED','PREMIUM'];
+  const f = v => v ? +(+v).toFixed(2) : '';
+  const lines = [hdr.join('\t')].concat(b.rows.map(r => [a, b.branch, r.name, f(r.mN), f(r.mSA), f(r.mP), f(r.fN), f(r.fSA), f(r.fP), f(r.adj), f(r.new), r.renewal, f(r.reinst), f(r.mN), f(r.fN), +r.SA.toFixed(2), +r.P.toFixed(2)].join('\t')));
+  try { await navigator.clipboard.writeText(lines.join('\n')); $('copy').textContent = 'Copied'; setTimeout(() => $('copy').textContent = 'Copy for Excel', 1500); }
+  catch (e) { $('copy').textContent = 'Copy failed'; }
+});
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+</script>
+<div style="height:5px;background:linear-gradient(90deg,#f2c200 0 34%,#c8262f 34% 67%,#9aa3ae 67%)"></div>
+</body>
+</html>
