@@ -12,6 +12,12 @@ Live site: https://jakelowieseguerra-arch.github.io/1CISPFICCO/
 
 Newest first. Dates are Manila time. **Open this version** shows the page exactly as it was after that revision (via the free raw.githack viewer — click **Open the page** on its "One more step" screen); **See the changes** shows what was edited on GitHub.
 
+### 2026-12-14 — Remittance Checker, revision 11
+[Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/65212e9fa84aca894c596aed0cab542ea7b601c3/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/65212e9fa84aca894c596aed0cab542ea7b601c3)
+
+- Removed the **Copy for Excel** button.
+- Renamed **Copy figures for GSheet** to **Copy Values** (same 8 columns, one line per plan).
+
 ### 2026-12-14 — Remittance Checker, revision 10
 [Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/8a2a6625aa8bd3671c35e6a0cb8cc2559df97586/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/8a2a6625aa8bd3671c35e6a0cb8cc2559df97586)
 
