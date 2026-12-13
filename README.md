@@ -12,6 +12,11 @@ Live site: https://jakelowieseguerra-arch.github.io/1CISPFICCO/
 
 Newest first. Dates are Manila time. **Open this version** shows the page exactly as it was after that revision (via the free raw.githack viewer — click **Open the page** on its "One more step" screen); **See the changes** shows what was edited on GitHub.
 
+### 2026-12-14 — Remittance Checker, revision 10
+[Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/8a2a6625aa8bd3671c35e6a0cb8cc2559df97586/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/8a2a6625aa8bd3671c35e6a0cb8cc2559df97586)
+
+- Added **Copy figures for GSheet** beside the plan breakdown. It copies only the monitoring sheet's 8 columns — no. insured male, sum assured, premium, no. insured female, sum assured, premium, adjustments, new — one line per plan (MSCF 150 to ICARD), no headers, blanks for zero. Paste it into the MSCF 150 row's NO OF INSURED – MALE cell.
+
 ### 2026-12-14 — Remittance Checker, revision 9
 [Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/c30e23dd1df117817b2789ee7332618c26580c5b/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/c30e23dd1df117817b2789ee7332618c26580c5b)
 
