@@ -111,6 +111,7 @@
   .lc tr.overall td{font-weight:700;text-align:left;border-top:2px solid #000}
   .note2{font-size:13px;color:var(--muted);margin:8px 0 0}
   .hidden{display:none}
+  footer.copy{text-align:center;color:var(--muted);font-size:12.5px;padding:14px 16px 18px}
   footer.note{max-width:1280px;margin:0 auto;padding:8px 24px 32px;color:var(--muted);font-size:13px}
 </style>
 </head>
@@ -738,5 +739,6 @@ $('clear').addEventListener('click', () => {
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 </script>
 <div style="height:5px;background:linear-gradient(90deg,#f2c200 0 34%,#c8262f 34% 67%,#9aa3ae 67%)"></div>
+<footer class="copy">© 2026 JLJS. All rights reserved.</footer>
 </body>
 </html>
