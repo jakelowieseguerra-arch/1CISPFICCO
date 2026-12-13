@@ -32,6 +32,7 @@
   label.dep input{margin-top:4px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;width:220px}
   button{background:#1e4fa0;color:#fff;border:0;border-radius:8px;padding:10px 18px;font:inherit;font-weight:600;cursor:pointer}
   button:disabled{opacity:.45;cursor:not-allowed}
+  .row2{margin:-6px 0 14px}
   .privacy{font-size:13px;color:var(--muted);margin:0}
   #status{margin:12px 0;color:var(--muted)}
   .verdict{border-radius:12px;padding:18px 20px;margin:8px 0 18px;font-size:17px;font-weight:600}
@@ -48,6 +49,13 @@
   .checks li.fail{border-left-color:var(--fail)} .checks li.warn{border-left-color:var(--warn)} .checks li.pass{border-left-color:var(--pass)}
   .checks .tag{font-size:11px;font-weight:700;text-transform:uppercase;margin-right:8px;padding:2px 7px;border-radius:4px}
   .fail .tag{background:var(--failbg);color:var(--fail)} .warn .tag{background:var(--warnbg);color:var(--warn)} .pass .tag{background:var(--passbg);color:var(--pass)}
+  .checks li.ghead{background:none;border:0;padding:12px 2px 4px;margin:0;font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:.04em}
+  .checks li.ghead.fail{color:var(--fail)} .checks li.ghead.warn{color:var(--warn)} .checks li.ghead.pass{color:var(--pass)}
+  .checks li.ghead summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px}
+  .checks li.ghead summary::before{content:'▸';transition:transform .15s}
+  .checks li.ghead details[open] summary::before{transform:rotate(90deg)}
+  .checks li.ghead details[open] summary{margin-bottom:8px}
+  .checks.inner{margin:0;text-transform:none;letter-spacing:0;font-weight:400;font-size:15px;color:var(--ink)}
   .checks .d{color:var(--muted);font-size:14px;margin-top:3px}
   h3{font-size:16px;margin:22px 0 8px}
   table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:14px}
@@ -126,6 +134,7 @@
     </label>
     <button id="run" disabled>Check remittance</button>
   </div>
+  <div class="row2"><button id="clear" class="ghost" disabled>Clear</button></div>
   <p class="privacy">Your files are read in this browser only. Nothing is uploaded or stored.</p>
   <div id="status"></div>
   <section id="out" class="hidden">
@@ -492,7 +501,7 @@
         else add('pass', 'Plan Summary premiums match the Summary sheet', 'LPPI, LPPI GC and all SII rows agree.');
       }
       if (lppi.genderIssues && lppi.genderIssues.length)
-        add('fail', `${lppi.genderIssues.length} member(s) have "Others" as gender`, 'Change each to Male or Female: ' + lppi.genderIssues.slice(0, 12).map(x => `${x.sheet}!${x.addr}`).join(', ') + (lppi.genderIssues.length > 12 ? ', …' : ''));
+        add('fail', `${lppi.genderIssues.length} member(s) have "Others" as gender`, 'Change each to Male or Female: ' + lppi.genderIssues.slice(0, 80).map(x => `${x.sheet}!${x.addr}`).join(', ') + (lppi.genderIssues.length > 80 ? ', …' : ''));
       else if (lppi.genderIssues) add('pass', 'No "Others" genders', 'No member is marked Others.');
     }
 
@@ -539,7 +548,7 @@
       const miss = opts.breakdown.missing || [];
       if (miss.length) {
         const n = miss.reduce((a, x) => a + x.cells.length, 0);
-        add('fail', `${n} member${n > 1 ? 's have' : ' has'} no gender`, 'They are left out of the male and female columns. Fill in M or F: ' + miss.map(x => `${x.sheet} — ${x.cells.length} row${x.cells.length > 1 ? 's' : ''} (${x.cells.slice(0, 6).join(', ')}${x.cells.length > 6 ? ', …' : ''}), ${peso(x.premium)} premium`).join('; ') + '.');
+        add('fail', `${n} member${n > 1 ? 's have' : ' has'} no gender`, 'They are left out of the male and female columns. Fill in M or F: ' + miss.map(x => `${x.sheet} — ${x.cells.length} row${x.cells.length > 1 ? 's' : ''} (${x.cells.slice(0, 80).join(', ')}${x.cells.length > 80 ? ', …' : ''}), ${peso(x.premium)} premium`).join('; ') + '.');
       }
       const explained = r => r.missingP && eq(r.cmpP + r.missingP, r.breakdownNet, 0.05);
       const offReal = off.filter(r => !explained(r));
@@ -567,7 +576,7 @@ const num = v => Number(v).toLocaleString('en-PH', { minimumFractionDigits: 2, m
 
 function wire(id, key) {
   const box = $(id), input = box.querySelector('input');
-  const take = f => { if (!f) return; files[key] = f; box.classList.add('loaded'); box.querySelector('.file').textContent = f.name; $('run').disabled = !(files.life && files.lppi); };
+  const take = f => { if (!f) return; files[key] = f; box.classList.add('loaded'); box.querySelector('.file').textContent = f.name; $('run').disabled = !(files.life && files.lppi); $('clear').disabled = false; };
   input.addEventListener('change', () => take(input.files[0]));
   box.addEventListener('dragover', e => { e.preventDefault(); box.classList.add('over'); });
   box.addEventListener('dragleave', () => box.classList.remove('over'));
@@ -613,7 +622,13 @@ function render(res, breakdown) {
   const t = res.totals;
   $('kpis').innerHTML = [['Net premium (BREAKDOWN)', peso(t.net)], ['Net remittance (summary)', peso(t.netRemittance)], ['Deposit', peso(t.deposit)], ['Accounts', t.acct == null ? '—' : t.acct.toLocaleString('en-PH')]]
     .map(([a, b]) => `<div class="kpi"><span>${a}</span><b>${b}</b></div>`).join('');
-  $('checks').innerHTML = res.checks.map(c => `<li class="${c.status}"><span class="tag">${c.status === 'fail' ? 'Fix' : c.status === 'warn' ? 'Review' : 'OK'}</span><b>${esc(c.title)}</b><div class="d">${esc(c.detail)}</div></li>`).join('');
+  const item = c => `<li class="${c.status}"><span class="tag">${c.status === 'fail' ? 'Fix' : c.status === 'warn' ? 'Review' : 'OK'}</span><b>${esc(c.title)}</b><div class="d">${esc(c.detail)}</div></li>`;
+  const grp = (st) => res.checks.filter(c => c.status === st);
+  const F = grp('fail'), W = grp('warn'), P = grp('pass');
+  $('checks').innerHTML =
+    (F.length ? `<li class="ghead fail">Needs fixing (${F.length})</li>` + F.map(item).join('') : '') +
+    (W.length ? `<li class="ghead warn">To review (${W.length})</li>` + W.map(item).join('') : '') +
+    (P.length ? `<li class="ghead pass"><details><summary>Show passed checks (${P.length})</summary><ul class="checks inner">${P.map(item).join('')}</ul></details></li>` : '');
   renderBreakdown(breakdown);
   $('out').classList.remove('hidden');
 }
@@ -662,6 +677,18 @@ $('copy').addEventListener('click', async () => {
   const lines = [hdr.join('\t')].concat(b.rows.map(r => [a, b.branch, r.name, f(r.mN), f(r.mSA), f(r.mP), f(r.fN), f(r.fSA), f(r.fP), f(r.adj), f(r.new), r.renewal, f(r.reinst), f(r.mN), f(r.fN), +r.SA.toFixed(2), +r.P.toFixed(2)].join('\t')));
   try { await navigator.clipboard.writeText(lines.join('\n')); $('copy').textContent = 'Copied'; setTimeout(() => $('copy').textContent = 'Copy for Excel', 1500); }
   catch (e) { $('copy').textContent = 'Copy failed'; }
+});
+$('clear').addEventListener('click', () => {
+  files.life = null; files.lppi = null;
+  for (const id of ['dropLife', 'dropLppi']) {
+    const box = $(id); box.classList.remove('loaded', 'over');
+    box.querySelector('.file').textContent = ''; box.querySelector('input').value = '';
+  }
+  $('deposit').value = ''; $('status').textContent = '';
+  $('out').classList.add('hidden'); $('checks').innerHTML = ''; $('plans').innerHTML = ''; $('lppiComp').innerHTML = '';
+  lastBreakdown = null;
+  $('run').disabled = true; $('clear').disabled = true;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 </script>
