@@ -18,20 +18,23 @@
   .hero{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--brand);border-radius:10px;padding:22px 24px;margin-bottom:20px}
   .hero h1{margin:0 0 6px;font-size:24px;color:var(--brand)}.hero p{margin:0;color:var(--muted)}
   main{max-width:1280px;margin:0 auto;padding:24px 16px}
-  .drops{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-  @media(max-width:720px){.drops{grid-template-columns:1fr}}
-  .drop{background:var(--card);border:2px dashed var(--line);border-radius:12px;padding:20px;cursor:pointer;transition:border-color .15s}
+  .drop{display:block;margin-bottom:4px;background:var(--card);border:2px dashed var(--line);border-radius:12px;padding:20px;cursor:pointer;transition:border-color .15s}
   .drop:hover,.drop.over{border-color:var(--brand)}
   .drop.loaded{border-style:solid;border-color:var(--pass)}
   .drop h2{margin:0 0 4px;font-size:16px}
   .drop p{margin:0;color:var(--muted);font-size:14px}
-  .drop .file{margin-top:10px;font-weight:600;color:var(--pass);word-break:break-all}
+  .flist{list-style:none;margin:10px 0 0;padding:0}
+  .flist li{display:flex;gap:10px;align-items:baseline;font-weight:600;word-break:break-all;margin-top:4px}
+  .flist .kind{flex:none;font-size:11px;font-weight:700;text-transform:uppercase;padding:2px 8px;border-radius:4px;background:var(--passbg);color:var(--pass)}
+  .flist li.bad .kind{background:var(--failbg);color:var(--fail)}
+  .flist li.bad{color:var(--fail)}
   .drop input{display:none}
   .row{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin:16px 0}
   label.dep{display:flex;flex-direction:column;font-size:14px;color:var(--muted)}
   label.dep input{margin-top:4px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;width:220px}
   button{background:#1e4fa0;color:#fff;border:0;border-radius:8px;padding:10px 18px;font:inherit;font-weight:600;cursor:pointer}
   button:disabled{opacity:.45;cursor:not-allowed}
+  .scope{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:10px 14px;margin:-8px 0 16px;font-size:14px}
   .row2{margin:-6px 0 14px}
   .privacy{font-size:13px;color:var(--muted);margin:0}
   #status{margin:12px 0;color:var(--muted)}
@@ -119,22 +122,14 @@
 <main>
   <section class="hero">
     <h1>Monthly Remittance Checker</h1>
-    <p>Load the branch's two monthly workbooks to check the premium remittance before it is deposited and submitted.</p>
+    <p>Load a branch's monthly workbooks to check the premium remittance before it is deposited and submitted.</p>
   </section>
-  <div class="drops">
-    <label class="drop" id="dropLife">
-      <h2>1. 1CISP Life Report</h2>
-      <p>The workbook with BREAKDOWN, SUMMARY BREAKDOWN and DEPOSIT SLIP.</p>
-      <div class="file"></div>
-      <input type="file" accept=".xlsx,.xlsm,.xls">
-    </label>
-    <label class="drop" id="dropLppi">
-      <h2>2. LPPI &amp; SII Report</h2>
-      <p>The workbook with the Summary sheet and the LPP / SII member sheets.</p>
-      <div class="file"></div>
-      <input type="file" accept=".xlsx,.xlsm,.xls">
-    </label>
-  </div>
+  <label class="drop" id="drop">
+    <h2>Remittance workbooks</h2>
+    <p>Drop or choose the branch's <b>1CISP Life Report</b>, its <b>LPPI &amp; SII Report</b>, or both. Each file is recognised by its sheets, and the check runs with whichever you add.</p>
+    <ul class="flist" id="flist"></ul>
+    <input type="file" accept=".xlsx,.xlsm,.xls" multiple>
+  </label>
   <div class="row">
     <label class="dep">Amount deposited (optional)
       <input id="deposit" inputmode="decimal" placeholder="Read from DEPOSIT SLIP">
@@ -149,14 +144,17 @@
   <div id="status"></div>
   <section id="out" class="hidden">
     <div id="verdict" class="verdict"></div>
+    <p id="scope" class="scope hidden"></p>
     <div class="kpis" id="kpis"></div>
     <ul class="checks" id="checks"></ul>
     <div class="pbhead"><h3>Plan breakdown</h3><button id="copy" class="ghost">Copy for Excel</button></div>
     <div class="pbwrap"><table id="plans" class="pb"></table></div>
     <p class="note2" id="pbnote"></p>
+    <div id="lppiSec">
     <h3>LPPI computation</h3>
     <div class="lcwrap"><table id="lppiComp" class="lc"></table></div>
     <p class="note2">PREMIUM is the LPP sheets' Premium Paid, which includes FICA. The red line under it is FICA (Total Due FICA). FINAL TOTAL = premium − FICA, the LPPI. OVERALL TOTAL = final totals + FICA, male and female.</p>
+    </div>
   </section>
 </main>
 <footer class="note">The checker finds totals by their labels (PLAN, NET PREMIUM, SUBTOTAL, TOTAL PREMIUM, Net Remittance), so rows can move from month to month.</footer>
@@ -389,7 +387,8 @@
     const nameCols = hdr.filter(x => /NAME|SURNAME/.test(norm(x.v)) && !/CLIENT/.test(norm(x.v))).map(x => x.c);
     // members with a name and a premium but no gender
     if (col.prem != null) for (const p of g.list) {
-      if (p.c !== col.prem || p.r <= gh.r || !isNum(p.v) || p.v === 0 || (p.f && /SUM\(/i.test(p.f))) continue;
+      if (p.c !== col.prem || p.r <= gh.r || !isNum(p.v) || p.v <= 0 || (p.f && /SUM\(/i.test(p.f))) continue;
+      if (p.f && !new RegExp('[A-Z]\\$?' + p.r + '(?!\\d)').test(p.f)) continue; // a member's premium formula refers to its own row
       const gx = g.at(p.r, gh.c);
       if (gx && String(gx.v).trim() !== '') continue;
       if (!nameCols.some(c => { const n = g.at(p.r, c); return n && typeof n.v === 'string' && n.v.trim(); })) continue;
@@ -470,16 +469,19 @@
   function check(life, lppi, opts = {}) {
     const checks = [], add = (status, title, detail) => checks.push({ status, title, detail });
     const peso = v => '₱' + (v == null ? '—' : Number(v).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+    const hasLife = !!(life && life.plans);
+    life = life || {};
     const plans = (life.plans || []).filter(p => p.gross || p.net || p.acct);
 
     // 1. arithmetic per plan
-    const bad = plans.filter(p => p.hasGross && !eq(p.gross - p.fee - p.mscf, p.net));
+    const bad = !hasLife ? [] : plans.filter(p => p.hasGross && !eq(p.gross - p.fee - p.mscf, p.net));
     if (bad.length && life.hasMscfCol === false) add('warn', 'Net is not gross − service fee on some rows', bad.map(p => `${p.name}: gross − fee ${peso(p.gross - p.fee)}, net ${peso(p.net)} (difference ${peso(r2(p.gross - p.fee - p.net))})`).join('; ') + '. This BREAKDOWN has no MSCF column, so an MSCF commission would show up here; anything else is a typing or rounding difference.');
     else if (bad.length) add('fail', 'Gross − fee − MSCF does not equal net', bad.map(p => `${p.name}: ${peso(p.gross - p.fee - p.mscf)} vs net ${peso(p.net)}`).join('; '));
-    else add('pass', 'Gross − fee − MSCF equals net on every plan row', `${plans.length} plan rows checked.`);
+    else if (hasLife) add('pass', 'Gross − fee − MSCF equals net on every plan row', `${plans.length} plan rows checked.`);
 
     // 2. LPP/SII nets and counts vs LPPI & SII Summary
     if (lppi && lppi.products && Object.keys(lppi.products).length) {
+      if (hasLife) {
       const rows = [];
       for (const p of plans) {
         const key = MAP[norm(p.name)]; if (!key) continue;
@@ -494,6 +496,7 @@
       missing.forEach(k => rows.push(`${lppi.products[k].label} (${peso(lppi.products[k].premium)}) has no row on BREAKDOWN`));
       if (rows.length) add('fail', 'LPP and SII rows do not match the LPPI & SII Summary', rows.join('; '));
       else add('pass', 'LPP and SII nets and counts match the LPPI & SII Summary', 'Net premium and insured counts agree for every LPP and SII product.');
+      }
 
       if (lppi.planSummary) {
         const diffs = [];
@@ -539,7 +542,7 @@
       else if ((life.summaryItems || []).some(x => eq(Math.abs(dep - sum.netRemittance), Math.abs(x.v))))
         add('warn', 'Deposit differs from the net remittance by a listed deduction', `Deposit ${peso(dep)}, net remittance ${peso(sum.netRemittance)}. The ${peso(r2(Math.abs(dep - sum.netRemittance)))} difference matches "${life.summaryItems.find(x => eq(Math.abs(dep - sum.netRemittance), Math.abs(x.v))).label}" on SUMMARY BREAKDOWN. Confirm which amount should be deposited.`);
       else add('fail', 'Deposit does not match the net remittance', `Deposit ${peso(dep)}, SUMMARY BREAKDOWN net remittance ${peso(sum.netRemittance)}, difference ${peso(r2(dep - sum.netRemittance))}.`);
-    } else if (dep == null) add('warn', 'No deposit amount found', 'Type the deposited amount in the box above to check it.');
+    } else if (dep == null && hasLife) add('warn', 'No deposit amount found', 'Type the deposited amount in the box above to check it.');
 
     // 5. months
     const ms = [['BREAKDOWN', life.breakdownMonth], ['SUMMARY BREAKDOWN', life.summaryMonth], ['LPPI & SII Summary', lppi && lppi.month]].filter(x => x[1] !== undefined);
@@ -584,46 +587,70 @@ const $ = id => document.getElementById(id);
 const peso = v => v == null ? '—' : '₱' + Number(v).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const num = v => Number(v).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-function wire(id, key) {
-  const box = $(id), input = box.querySelector('input');
-  const take = f => { if (!f) return; files[key] = f; box.classList.add('loaded'); box.querySelector('.file').textContent = f.name; $('run').disabled = !(files.life && files.lppi); $('clear').disabled = false; };
-  input.addEventListener('change', () => take(input.files[0]));
+const KIND = { life: '1CISP Life Report', lppi: 'LPPI & SII Report' };
+const bad = [];
+function kindOf(names) {
+  const n = names.map(s => RemitCheck.norm(s));
+  if (n.includes('BREAKDOWN')) return 'life';
+  if (n.includes('SUMMARY') && n.some(s => /^(LPP|SII)/.test(s))) return 'lppi';
+  return null;
+}
+async function addFiles(list) {
+  for (const f of list) {
+    try {
+      const buf = await f.arrayBuffer();
+      const names = XLSX.read(buf, { bookSheets: true }).SheetNames;
+      const k = kindOf(names);
+      if (k) files[k] = { name: f.name, buf, names }; else bad.push(f.name);
+    } catch (e) { bad.push(f.name); }
+  }
+  showFiles();
+}
+function showFiles() {
+  const rows = ['life', 'lppi'].filter(k => files[k]).map(k => `<li><span class="kind">${KIND[k]}</span>${esc(files[k].name)}</li>`)
+    .concat(bad.map(n => `<li class="bad"><span class="kind">Not recognised</span>${esc(n)}</li>`));
+  $('flist').innerHTML = rows.join('');
+  $('drop').classList.toggle('loaded', !!(files.life || files.lppi));
+  $('run').disabled = !(files.life || files.lppi);
+  $('clear').disabled = !(files.life || files.lppi || bad.length);
+}
+(() => {
+  const box = $('drop'), input = box.querySelector('input');
+  input.addEventListener('change', () => { bad.length = 0; addFiles([...input.files]); input.value = ''; });
   box.addEventListener('dragover', e => { e.preventDefault(); box.classList.add('over'); });
   box.addEventListener('dragleave', () => box.classList.remove('over'));
-  box.addEventListener('drop', e => { e.preventDefault(); box.classList.remove('over'); take(e.dataTransfer.files[0]); });
-}
-wire('dropLife', 'life'); wire('dropLppi', 'lppi');
+  box.addEventListener('drop', e => { e.preventDefault(); box.classList.remove('over'); bad.length = 0; addFiles([...e.dataTransfer.files]); });
+})();
 
-async function readBook(file, pick) {
-  const buf = await file.arrayBuffer();
-  const names = XLSX.read(buf, { bookSheets: true }).SheetNames;
-  return XLSX.read(buf, { cellDates: true, sheets: names.filter(pick) });
-}
+function readBook(f, pick) { return XLSX.read(f.buf, { cellDates: true, sheets: f.names.filter(pick) }); }
 const tick = () => new Promise(r => setTimeout(r, 30));
 
 $('run').addEventListener('click', async () => {
   $('run').disabled = true; $('out').classList.add('hidden');
   try {
-    $('status').textContent = 'Reading the Life report…'; await tick();
-    const lifeWb = await readBook(files.life, n => !/^(VOUCHER|BREAKDOWN COPY)$/i.test(n.trim()));
-    $('status').textContent = 'Reading the LPPI & SII report (large files take a few seconds)…'; await tick();
-    const lppiWb = await readBook(files.lppi, n => !/SCANNED/i.test(n));
-    const life = RemitCheck.readLife(lifeWb);
-    const lppi = RemitCheck.readLppi(lppiWb);
-    const errs = [...(life.errors || []), ...(lppi.errors || [])];
-    if (errs.length) { $('status').textContent = errs.join(' ') + ' Check that each file is in the right box.'; return; }
+    let lifeWb = null, lppiWb = null, life = null, lppi = null;
+    if (files.life) {
+      $('status').textContent = 'Reading the 1CISP Life Report…'; await tick();
+      lifeWb = readBook(files.life, n => !/^(VOUCHER|BREAKDOWN COPY)$/i.test(n.trim())); life = RemitCheck.readLife(lifeWb);
+    }
+    if (files.lppi) {
+      $('status').textContent = 'Reading the LPPI & SII Report (large files take a few seconds)…'; await tick();
+      lppiWb = readBook(files.lppi, n => !/SCANNED/i.test(n)); lppi = RemitCheck.readLppi(lppiWb);
+    }
+    const errs = [...((life && life.errors) || []), ...((lppi && lppi.errors) || [])];
+    if (errs.length) { $('status').textContent = errs.join(' '); return; }
     const depTxt = $('deposit').value.replace(/[₱,\s]/g, '');
     const breakdown = RemitCheck.planBreakdown(lifeWb, lppiWb, life);
     const opts = { breakdown }; if (depTxt) opts.deposit = parseFloat(depTxt);
     const res = RemitCheck.check(life, lppi, opts);
-    render(res, breakdown);
+    render(res, breakdown, !!life, !!lppi);
     $('status').textContent = '';
   } catch (e) {
     console.error(e); $('status').textContent = 'Could not read the files: ' + e.message;
-  } finally { $('run').disabled = !(files.life && files.lppi); }
+  } finally { $('run').disabled = !(files.life || files.lppi); }
 });
 
-function render(res, breakdown) {
+function render(res, breakdown, hasLife, hasLppi) {
   const fails = res.checks.filter(c => c.status === 'fail').length, warns = res.checks.filter(c => c.status === 'warn').length;
   const v = $('verdict');
   v.className = 'verdict ' + (fails ? 'fail' : warns ? 'warn' : 'pass');
@@ -645,6 +672,11 @@ function render(res, breakdown) {
     if (!open) { btn.setAttribute('aria-expanded', 'true'); $('checks').querySelector(`.gpanel[data-g="${btn.dataset.g}"]`).classList.remove('hidden'); }
   }));
   renderBreakdown(breakdown);
+  $('scope').textContent = hasLife && hasLppi ? '' : hasLife
+    ? 'Only the 1CISP Life Report was loaded. LPPI & SII checks and the LPPI rows are skipped; add the LPPI & SII Report to include them.'
+    : 'Only the LPPI & SII Report was loaded. BREAKDOWN, SUMMARY BREAKDOWN and deposit checks and the Life plan rows are skipped; add the 1CISP Life Report to include them.';
+  $('scope').classList.toggle('hidden', hasLife && hasLppi);
+  $('lppiSec').classList.toggle('hidden', !hasLppi);
   $('out').classList.remove('hidden');
 }
 function renderLppi(rows) {
@@ -694,11 +726,7 @@ $('copy').addEventListener('click', async () => {
   catch (e) { $('copy').textContent = 'Copy failed'; }
 });
 $('clear').addEventListener('click', () => {
-  files.life = null; files.lppi = null;
-  for (const id of ['dropLife', 'dropLppi']) {
-    const box = $(id); box.classList.remove('loaded', 'over');
-    box.querySelector('.file').textContent = ''; box.querySelector('input').value = '';
-  }
+  files.life = null; files.lppi = null; bad.length = 0; showFiles();
   $('deposit').value = ''; $('status').textContent = '';
   $('out').classList.add('hidden'); $('checks').innerHTML = ''; $('plans').innerHTML = ''; $('lppiComp').innerHTML = '';
   lastBreakdown = null;
