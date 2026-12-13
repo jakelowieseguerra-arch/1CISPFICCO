@@ -72,6 +72,21 @@
   .pb td.b{color:#0b3fd6}
   .pb tbody tr.empty td:not(.g){color:#8a8a8a}
   .pb tbody tr.empty td.b{color:#0b3fd6}
+  .lcwrap{overflow-x:auto;margin-top:8px}
+  table.lc{width:auto;min-width:640px;border:2px solid #000;border-radius:0;font:12px/1.3 Arial,sans-serif;background:#fff;color:#000}
+  .lc th,.lc td{border:1px solid #444;padding:5px 9px;text-align:right;white-space:nowrap;min-width:84px}
+  .lc thead th{background:#fff;color:#000;font-size:10.5px;text-align:center}
+  .lc th.lh2{background:#e00000;color:#fff;font-size:9.5px}
+  .lc td.lbl{text-align:center;font-weight:700}
+  .lc td.gap,.lc th.gap{min-width:60px;background:#fff;border-top-color:transparent;border-bottom-color:transparent}
+  .lc tr.single td:not(.gap){background:#c6e2cf}
+  .lc tr.joint td:not(.gap){background:#a9c4f0}
+  .lc tr.combined td:not(.gap),.lc tr.final td:not(.gap){background:#7cfc2a;font-weight:700}
+  .lc tr.combined td.lbl{font-size:13px}
+  .lc tr.fica td{border-left-color:transparent;border-right-color:transparent}
+  .lc td.red{background:#c9595a;color:#000;font-size:11px;border:1px solid #444}
+  .lc tr.final + tr.fica td.red{font-weight:700;font-size:12px}
+  .lc tr.overall td{font-weight:700;text-align:left;border-top:2px solid #000}
   .note2{font-size:13px;color:var(--muted);margin:8px 0 0}
   .hidden{display:none}
   footer.note{max-width:1280px;margin:0 auto;padding:8px 24px 32px;color:var(--muted);font-size:13px}
@@ -120,6 +135,9 @@
     <div class="pbhead"><h3>Plan breakdown</h3><button id="copy" class="ghost">Copy for Excel</button></div>
     <div class="pbwrap"><table id="plans" class="pb"></table></div>
     <p class="note2" id="pbnote"></p>
+    <h3>LPPI computation</h3>
+    <div class="lcwrap"><table id="lppiComp" class="lc"></table></div>
+    <p class="note2">PREMIUM is the LPPI premium plus FICA, as typed in the monitoring sheet. The red line under it is FICA. FINAL TOTAL = premium − FICA, the LPPI to remit. OVERALL TOTAL adds FICA back: final totals + FICA, male and female.</p>
   </section>
 </main>
 <footer class="note">The checker finds totals by their labels (PLAN, NET PREMIUM, SUBTOTAL, TOTAL PREMIUM, Net Remittance), so rows can move from month to month.</footer>
@@ -411,9 +429,15 @@
       r.missingN = missing.filter(x => x.plan === name).reduce((a, x) => a + x.cells.length, 0);
       rows.push(r);
     }
+    // LPPI computation box: one row per LPP sheet; premium shown = LPPI + FICA, red = FICA
+    const lppiComp = (groups['LPPI'] || []).map((m, i) => {
+      const sheet = (sources['LPPI'] || [])[i] || '';
+      return { label: /JOINT/i.test(sheet) ? 'LPPI JOINT' : 'LPPI SINGLE', sheet,
+        mN: m.mN, mSA: m.mSA, mPrem: m.mP + m.mFica, mFica: m.mFica, fN: m.fN, fSA: m.fSA, fPrem: m.fP + m.fFica, fFica: m.fFica };
+    });
     const lppiSum = lppiWb && sheetByName(lppiWb, 'Summary');
     const branch = textRightOf(lppiSum, n => n.startsWith('BRANCH')) || (life && life.branch) || '';
-    return { rows, branch, others, missing };
+    return { rows, branch, others, missing, lppiComp };
   }
 
   // ---------- checks ----------
@@ -589,6 +613,19 @@ function render(res, breakdown) {
   renderBreakdown(breakdown);
   $('out').classList.remove('hidden');
 }
+function renderLppi(rows) {
+  const m2 = v => num(v || 0);
+  const tr = (cls, label, r, tall) => `<tr class="${cls}"><td class="lbl">${label}</td><td>${r.mN}</td><td>${m2(r.mSA)}</td><td>${m2(r.mPrem)}</td><td class="gap"></td><td>${r.fN}</td><td>${m2(r.fSA)}</td><td>${m2(r.fPrem)}</td></tr>`
+    + `<tr class="fica"><td></td><td class="blank"></td><td class="blank"></td><td class="red">${m2(r.mFica)}</td><td class="gap"></td><td class="blank"></td><td class="blank"></td><td class="red">${m2(r.fFica)}</td></tr>`;
+  const sum = k => rows.reduce((a, r) => a + (r[k] || 0), 0);
+  const comb = { mN: sum('mN'), mSA: sum('mSA'), mPrem: sum('mPrem'), mFica: sum('mFica'), fN: sum('fN'), fSA: sum('fSA'), fPrem: sum('fPrem'), fFica: sum('fFica') };
+  const fin = Object.assign({}, comb, { mPrem: comb.mPrem - comb.mFica, fPrem: comb.fPrem - comb.fFica });
+  const overall = fin.mPrem + fin.mFica + fin.fPrem + fin.fFica;
+  const body = (rows.length ? rows : [{ label: 'LPPI SINGLE', mN: 0, fN: 0 }]).map(r => tr(r.label === 'LPPI JOINT' ? 'joint' : 'single', `<span title="${esc(r.sheet || '')}">${r.label}</span>`, r)).join('');
+  $('lppiComp').innerHTML = `<thead><tr><th class="lh2">LPPI<br>COMPUTATION</th><th># MALE</th><th>SUM INSURED</th><th>PREMIUM</th><th class="gap"></th><th># FEMALE</th><th>SUM INSURED</th><th>PREMIUM</th></tr></thead><tbody>`
+    + body + tr('combined', 'COMBINED<br>TOTAL', comb) + tr('final', 'FINAL TOTAL', fin)
+    + `<tr class="overall"><td class="lbl">OVERALL TOTAL</td><td colspan="2">${m2(overall)}</td><td colspan="5"></td></tr></tbody>`;
+}
 let lastBreakdown = null;
 function renderBreakdown(b) {
   lastBreakdown = b;
@@ -608,6 +645,7 @@ function renderBreakdown(b) {
     <td>${m2(r.adj)}</td><td>${n0(r.new)}</td><td>${Number(r.renewal).toLocaleString('en-PH')}</td><td>${n0(r.reinst)}</td>
     <td class="b">${n0(r.mN)}</td><td class="b">${n0(r.fN)}</td><td class="b">${num(r.SA)}</td><td class="b">${num(r.P)}</td></tr>`).join('');
   $('plans').innerHTML = head + '<tbody>' + body + '</tbody>';
+  renderLppi(b.lppiComp || []);
   const blanks = b.rows.filter(r => !r.has).map(r => r.name);
   $('pbnote').textContent = 'Renewal = male + female − new − reinstated. Hover a row to see which sheet it comes from.' + (blanks.length ? ' Blank rows have no member sheet in either workbook: ' + blanks.join(', ') + '.' : '');
 }
