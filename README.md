@@ -12,6 +12,13 @@ Live site: https://jakelowieseguerra-arch.github.io/1CISPFICCO/
 
 Newest first. Dates are Manila time. **Open this version** shows the page exactly as it was after that revision (via the free raw.githack viewer — click **Open the page** on its "One more step" screen); **See the changes** shows what was edited on GitHub.
 
+### 2026-12-14 — Remittance Checker, revision 9
+[Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/c30e23dd1df117817b2789ee7332618c26580c5b/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/c30e23dd1df117817b2789ee7332618c26580c5b)
+
+- The two upload boxes are merged into one **Remittance workbooks** box. Drop or choose one or both files; each is recognised by its sheets (BREAKDOWN → 1CISP Life Report; Summary + LPP/SII sheets → LPPI & SII Report) and labelled. Files that are neither are listed as "Not recognised".
+- The check runs with only one report: Life report only skips the LPPI & SII checks and LPPI rows; LPPI & SII only skips the BREAKDOWN, SUMMARY BREAKDOWN and deposit checks. A note on the results says what was skipped.
+- Note lines under a member list (premium copied from another row) are no longer flagged as members with no gender.
+
 ### 2026-12-14 — Remittance Checker, revision 8
 [Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/2f05f52d1e3b8877758abc5bcdba5218055a56f7/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/2f05f52d1e3b8877758abc5bcdba5218055a56f7)
 
