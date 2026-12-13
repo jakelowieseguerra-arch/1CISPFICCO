@@ -51,7 +51,9 @@
   .fail .tag{background:var(--failbg);color:var(--fail)} .warn .tag{background:var(--warnbg);color:var(--warn)} .pass .tag{background:var(--passbg);color:var(--pass)}
   .checks li.ghead{background:none;border:0;padding:12px 2px 4px;margin:0;font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:.04em}
   .checks li.ghead.fail{color:var(--fail)} .checks li.ghead.warn{color:var(--warn)} .checks li.ghead.pass{color:var(--pass)}
-  .checks li.ghead summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px}
+  .checks li.ghead summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px;user-select:none;padding:4px 0}
+  .checks li.ghead summary::-webkit-details-marker{display:none}
+  .checks li.ghead summary:hover{text-decoration:underline}
   .checks li.ghead summary::before{content:'▸';transition:transform .15s}
   .checks li.ghead details[open] summary::before{transform:rotate(90deg)}
   .checks li.ghead details[open] summary{margin-bottom:8px}
@@ -625,10 +627,8 @@ function render(res, breakdown) {
   const item = c => `<li class="${c.status}"><span class="tag">${c.status === 'fail' ? 'Fix' : c.status === 'warn' ? 'Review' : 'OK'}</span><b>${esc(c.title)}</b><div class="d">${esc(c.detail)}</div></li>`;
   const grp = (st) => res.checks.filter(c => c.status === st);
   const F = grp('fail'), W = grp('warn'), P = grp('pass');
-  $('checks').innerHTML =
-    (F.length ? `<li class="ghead fail">Needs fixing (${F.length})</li>` + F.map(item).join('') : '') +
-    (W.length ? `<li class="ghead warn">To review (${W.length})</li>` + W.map(item).join('') : '') +
-    (P.length ? `<li class="ghead pass"><details><summary>Show passed checks (${P.length})</summary><ul class="checks inner">${P.map(item).join('')}</ul></details></li>` : '');
+  const section = (cls, label, list) => list.length ? `<li class="ghead ${cls}"><details><summary>${label} (${list.length})</summary><ul class="checks inner">${list.map(item).join('')}</ul></details></li>` : '';
+  $('checks').innerHTML = section('fail', 'Needs fixing', F) + section('warn', 'To review', W) + section('pass', 'Show passed checks', P);
   renderBreakdown(breakdown);
   $('out').classList.remove('hidden');
 }
