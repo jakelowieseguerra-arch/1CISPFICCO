@@ -8,32 +8,48 @@ Website for 1CISP · FICCO, hosted free on GitHub Pages.
 
 ## Revision history
 
-Newest first. Dates are Manila time.
+Live site: https://jakelowieseguerra-arch.github.io/1CISPFICCO/
+
+Newest first. Dates are Manila time. **Open this version** shows the page exactly as it was after that revision (via the free raw.githack viewer — click **Open the page** on its "One more step" screen); **See the changes** shows what was edited on GitHub.
 
 ### 2026-12-14 — Remittance Checker, revision 8
+[Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/2f05f52d1e3b8877758abc5bcdba5218055a56f7/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/2f05f52d1e3b8877758abc5bcdba5218055a56f7)
+
 - Result buttons are coloured: red for **Needs fixing**, amber for **To review**, green for **passed** checks.
 
 ### 2026-12-14 — Remittance Checker, revision 7
+[Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/7347a362e87d0326be6fb11e28f9066a06b7d1c5/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/7347a362e87d0326be6fb11e28f9066a06b7d1c5)
+
 - Results are shown as a row of buttons (Needs fixing / To review / passed). Clicking a button opens its list of items.
 
 ### 2026-12-14 — Remittance Checker, revision 6
+[Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/0a3c6fab968dc050e8413a9f5be42b3f47063889/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/0a3c6fab968dc050e8413a9f5be42b3f47063889)
+
 - Needs fixing, To review and passed checks are collapsible, and closed by default.
 
 ### 2026-12-14 — Remittance Checker, revision 5
+[Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/ea6fbffd08ed78d610f456d48f7bcd472cc85e5e/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/ea6fbffd08ed78d610f456d48f7bcd472cc85e5e)
+
 - Added a **Clear** button to reset the loaded files and results.
 - Results grouped into **Needs fixing**, **To review** and **passed**.
 - LPPI in the plan breakdown = Premium Paid − FICA.
 
 ### 2026-12-14 — Remittance Checker, revision 4
+[Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/99f67d2bb44b16b7ce4cf0182c9063b2d2884d56/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/99f67d2bb44b16b7ce4cf0182c9063b2d2884d56)
+
 - LPPI premium now read from the LPP sheets' **Premium Paid** column (which already includes FICA); FICA read from **Total Due FICA**.
 - LPPI computation box: FINAL TOTAL = premium − FICA; OVERALL TOTAL = final total + FICA.
 - Plan breakdown row **LPPI** = Premium Paid − FICA; **LPPI FICA** = Total Due FICA.
 - Comparison with the BREAKDOWN sheet's LPP net now adds FICA back (BREAKDOWN's LPP net is LPPI + FICA).
 
 ### 2026-12-14 — Remittance Checker, revision 3b
+[Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/ea871198787590a5d3ccf1d61017c7ee5d500c22/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/ea871198787590a5d3ccf1d61017c7ee5d500c22)
+
 - Added the **LPPI computation** box: one row per LPP sheet (LPPI SINGLE / LPPI JOINT), then COMBINED TOTAL, FINAL TOTAL and OVERALL TOTAL, with FICA shown on a red line under each premium. Colours follow the monitoring sheet (green single, blue joint, bright green totals).
 
 ### 2026-12-11 — Remittance Checker, revision 3
+[Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/a6c1f8909dde602565ae01b8821f327ecca37cf5/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/a6c1f8909dde602565ae01b8821f327ecca37cf5)
+
 - Plan breakdown is now counted from the member rows of each plan sheet (gender, sum insured, premium, status, FICA columns found by their labels), instead of reading typed totals.
 - Sheet names matched by pattern, so older and newer plan names both work (e.g. PLAN 100/150, PLAN 365/460, FORTITUDE/250, FAITH/350).
 - Flags members that have a name and premium but no gender, and members marked "Others".
@@ -41,6 +57,8 @@ Newest first. Dates are Manila time.
 - Accepts "GENDER (M/F)" as the gender header.
 
 ### 2026-12-11 — Remittance Checker, revision 2
+[Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/e822ee01df0131d69bf8914a1ac3a2e2907802ac/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/e822ee01df0131d69bf8914a1ac3a2e2907802ac)
+
 - Page widened (1040 → 1280 px) for the bigger table.
 - Added an **Analyst** field (default JLJS).
 - **Plan breakdown** rebuilt in the Plan Summary layout (male / female counts, sum insured, premium, adjustments, new, renewal, reinstated), styled like the Excel sheet, with a total row.
@@ -48,9 +66,13 @@ Newest first. Dates are Manila time.
 - Each plan row is compared with the BREAKDOWN sheet's net premium.
 
 ### 2026-12-11 — Remittance Checker added (revision 1)
+[Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/93c9c8e7cf0f367cdca1669e52b813737f062db0/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/93c9c8e7cf0f367cdca1669e52b813737f062db0)
+
 - New page `remittance-checker.html`: load the 1CISP Life report and the LPPI & SII report, optionally type the amount deposited, then **Check remittance**.
 - Checks: gross − fee − MSCF = net on every plan row; LPP and SII rows match the LPPI & SII Summary; typed insured counts vs member count; Plan Summary premiums vs Summary sheet; no "Others" genders; SUMMARY BREAKDOWN total vs BREAKDOWN; deposit vs net remittance; all sheets for the same month; typed numbers in the GRAND TOTAL block.
 - Home page: added a **Tools** section and nav link with a card for the Monthly Remittance Checker.
 
 ### 2026-12-10 — Website created
+[Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/1681d4b9a3214c35f6c6f45720754d1bff9390ff/index.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/1681d4b9a3214c35f6c6f45720754d1bff9390ff)
+
 - Repository created; first home page `index.html` with the 1CISP logo, Welcome, About, Services (three cards) and Contact sections.
