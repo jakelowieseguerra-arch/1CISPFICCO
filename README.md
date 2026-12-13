@@ -12,6 +12,13 @@ Live site: https://jakelowieseguerra-arch.github.io/1CISPFICCO/
 
 Newest first. Dates are Manila time. **Open this version** shows the page exactly as it was after that revision (via the free raw.githack viewer — click **Open the page** on its "One more step" screen); **See the changes** shows what was edited on GitHub.
 
+### 2026-12-14 — Home page text and footer (revision 12)
+[Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/ea7661437f6177b962a3852e740041f55ef98e99/index.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/ea7661437f6177b962a3852e740041f55ef98e99)
+
+- **Welcome:** "This page was created to improve the efficiency of our work and to help the cooperative give excellent service to its members."
+- **About:** "This website was developed by JLJS." / "© 2026 JLJS. All rights reserved."
+- Footer on the home page and the Remittance Checker now reads "© 2026 JLJS. All rights reserved."
+
 ### 2026-12-14 — Remittance Checker, revision 11
 [Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/65212e9fa84aca894c596aed0cab542ea7b601c3/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/65212e9fa84aca894c596aed0cab542ea7b601c3)
 
