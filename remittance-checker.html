@@ -49,6 +49,11 @@
   .checks li.fail{border-left-color:var(--fail)} .checks li.warn{border-left-color:var(--warn)} .checks li.pass{border-left-color:var(--pass)}
   .checks .tag{font-size:11px;font-weight:700;text-transform:uppercase;margin-right:8px;padding:2px 7px;border-radius:4px}
   .fail .tag{background:var(--failbg);color:var(--fail)} .warn .tag{background:var(--warnbg);color:var(--warn)} .pass .tag{background:var(--passbg);color:var(--pass)}
+  .checks li.gbar{background:none;border:0;padding:0;margin:0 0 12px;display:flex;flex-wrap:wrap;gap:10px}
+  .gbtn{background:#1e4fa0;color:#fff;border:0;border-radius:8px;padding:10px 18px;font:inherit;font-weight:600;cursor:pointer}
+  .gbtn:hover{background:#123a80}
+  .gbtn[aria-expanded="true"]{background:#123a80;box-shadow:inset 0 -3px 0 #f2c200}
+  .checks li.gpanel{background:none;border:0;padding:0;margin:0}
   .checks li.ghead{background:none;border:0;padding:12px 2px 4px;margin:0;font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:.04em}
   .checks li.ghead.fail{color:var(--fail)} .checks li.ghead.warn{color:var(--warn)} .checks li.ghead.pass{color:var(--pass)}
   .checks li.ghead summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px;user-select:none;padding:4px 0}
@@ -627,8 +632,15 @@ function render(res, breakdown) {
   const item = c => `<li class="${c.status}"><span class="tag">${c.status === 'fail' ? 'Fix' : c.status === 'warn' ? 'Review' : 'OK'}</span><b>${esc(c.title)}</b><div class="d">${esc(c.detail)}</div></li>`;
   const grp = (st) => res.checks.filter(c => c.status === st);
   const F = grp('fail'), W = grp('warn'), P = grp('pass');
-  const section = (cls, label, list) => list.length ? `<li class="ghead ${cls}"><details><summary>${label} (${list.length})</summary><ul class="checks inner">${list.map(item).join('')}</ul></details></li>` : '';
-  $('checks').innerHTML = section('fail', 'Needs fixing', F) + section('warn', 'To review', W) + section('pass', 'Show passed checks', P);
+  const groups = [['fail', 'Needs fixing', F], ['warn', 'To review', W], ['pass', 'Show passed checks', P]].filter(g => g[2].length);
+  $('checks').innerHTML = `<li class="gbar">${groups.map(([cls, label, list]) => `<button type="button" class="gbtn" data-g="${cls}" aria-expanded="false">${label} (${list.length})</button>`).join('')}</li>`
+    + groups.map(([cls, , list]) => `<li class="gpanel hidden" data-g="${cls}"><ul class="checks inner">${list.map(item).join('')}</ul></li>`).join('');
+  $('checks').querySelectorAll('.gbtn').forEach(btn => btn.addEventListener('click', () => {
+    const open = btn.getAttribute('aria-expanded') === 'true';
+    $('checks').querySelectorAll('.gbtn').forEach(b => b.setAttribute('aria-expanded', 'false'));
+    $('checks').querySelectorAll('.gpanel').forEach(x => x.classList.add('hidden'));
+    if (!open) { btn.setAttribute('aria-expanded', 'true'); $('checks').querySelector(`.gpanel[data-g="${btn.dataset.g}"]`).classList.remove('hidden'); }
+  }));
   renderBreakdown(breakdown);
   $('out').classList.remove('hidden');
 }
