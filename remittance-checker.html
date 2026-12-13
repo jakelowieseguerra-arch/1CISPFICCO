@@ -148,7 +148,7 @@
     <p id="scope" class="scope hidden"></p>
     <div class="kpis" id="kpis"></div>
     <ul class="checks" id="checks"></ul>
-    <div class="pbhead"><h3>Plan breakdown</h3><div class="pbbtns"><button id="copyG" class="ghost" title="Male: no. insured, sum assured, premium · Female: no. insured, sum assured, premium · Adjustments · New. One line per plan, no headers.">Copy figures for GSheet</button><button id="copy" class="ghost">Copy for Excel</button></div></div>
+    <div class="pbhead"><h3>Plan breakdown</h3><div class="pbbtns"><button id="copyG" class="ghost" title="Male: no. insured, sum assured, premium · Female: no. insured, sum assured, premium · Adjustments · New. One line per plan, no headers.">Copy Values</button></div></div>
     <div class="pbwrap"><table id="plans" class="pb"></table></div>
     <p class="note2" id="pbnote"></p>
     <div id="lppiSec">
@@ -725,16 +725,7 @@ $('copyG').addEventListener('click', async () => {
   const btn = $('copyG');
   try { await navigator.clipboard.writeText(lines.join('\n')); btn.textContent = 'Copied ' + lines.length + ' rows'; }
   catch (e) { btn.textContent = 'Copy failed'; }
-  setTimeout(() => btn.textContent = 'Copy figures for GSheet', 1800);
-});
-$('copy').addEventListener('click', async () => {
-  const b = lastBreakdown; if (!b) return;
-  const a = $('analyst').value.trim();
-  const hdr = ['ANALYST','BRANCH','PLAN NAME','NO OF INSURED MALE','SUM ASSURED','PREMIUM','NO OF INSURED FEMALE','SUM ASSURED','PREMIUM','ADJUSTMENTS','NEW','RENEWAL','REINSTATED','NO OF INSUREDS MALE','NO OF INSUREDS FEMALE','SUM ASSURED','PREMIUM'];
-  const f = v => v ? +(+v).toFixed(2) : '';
-  const lines = [hdr.join('\t')].concat(b.rows.map(r => [a, b.branch, r.name, f(r.mN), f(r.mSA), f(r.mP), f(r.fN), f(r.fSA), f(r.fP), f(r.adj), f(r.new), r.renewal, f(r.reinst), f(r.mN), f(r.fN), +r.SA.toFixed(2), +r.P.toFixed(2)].join('\t')));
-  try { await navigator.clipboard.writeText(lines.join('\n')); $('copy').textContent = 'Copied'; setTimeout(() => $('copy').textContent = 'Copy for Excel', 1500); }
-  catch (e) { $('copy').textContent = 'Copy failed'; }
+  setTimeout(() => btn.textContent = 'Copy Values', 1800);
 });
 $('clear').addEventListener('click', () => {
   files.life = null; files.lppi = null; bad.length = 0; showFiles();
