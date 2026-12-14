@@ -250,7 +250,13 @@
   // ---------- Life report ----------
   function readLife(wb) {
     const res = { errors: [] };
-    const bws = sheetByName(wb, 'BREAKDOWN') || sheetMatching(wb, /^BREAKDOWN\d+$/) || sheetByName(wb, 'REMITTANCE SUMMARY');
+    // the breakdown sheet: BREAKDOWN, BREAKDOWN1…, or REMITTANCE SUMMARY — one that has the PLAN table, visible ones first
+    const hiddenSet = new Set(wb.__hidden || []);
+    const cands = wb.SheetNames.filter(n => wb.Sheets[n] && (/^BREAKDOWN\d*$/.test(norm(n)) || norm(n) === 'REMITTANCESUMMARY'))
+      .filter(n => grid(wb.Sheets[n]).find(x => x === 'PLAN'))
+      .sort((a, b) => (hiddenSet.has(a) - hiddenSet.has(b)) || (norm(a) === 'BREAKDOWN' ? -1 : norm(b) === 'BREAKDOWN' ? 1 : 0));
+    const bws = cands.length ? wb.Sheets[cands[0]] : null;
+    res.breakdownSheet = cands[0] || null;
     if (!bws) { res.errors.push('No BREAKDOWN sheet found in the Life report.'); return res; }
     const g = grid(bws);
     const plan = g.find(n => n === 'PLAN');
@@ -552,6 +558,8 @@
 
 
   // ---------- Hidden sheets ----------
+  // Summary and control sheets are read even when hidden; hidden member sheets are skipped.
+  const isSummarySheet = name => /^(BREAKDOWN\d*|SUMMARYBREAKDOWN|SUMMARY|REMITTANCESUMMARY|DEPOSITSLIP|PLANSUMMARY)$/.test(norm(name));
   // Names of hidden and very hidden sheets, read from xl/workbook.xml (<sheet name="…" state="hidden|veryHidden">).
   function hiddenSheets(workbookXml) {
     const unesc = t => t.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'");
@@ -812,7 +820,7 @@
     return { checks, plans, totals: { net: st && st.net, acct: st && st.acct, deposit: dep, netRemittance: sum.netRemittance } };
   }
 
-  const api = { readLife, readLppi, check, norm, planBreakdown, PLAN_ROWS, genderPlan, applyGender, hiddenSheets };
+  const api = { readLife, readLppi, check, norm, planBreakdown, PLAN_ROWS, genderPlan, applyGender, hiddenSheets, isSummarySheet };
   if (typeof module !== 'undefined') module.exports = api; else root.RemitCheck = api;
 })(this);
 
@@ -845,7 +853,8 @@ async function addFiles(list) {
   showFiles();
 }
 function showFiles() {
-  const rows = ['life', 'lppi'].filter(k => files[k]).map(k => `<li><span class="kind">${k === 'life' && files.life.combined ? 'Life + LPPI & SII report' : KIND[k]}</span><span>${esc(files[k].name)}${(files[k].hidden || []).length ? `<span class="hid" title="${esc(files[k].hidden.join(', '))}">${files[k].hidden.length} hidden sheet${files[k].hidden.length > 1 ? 's' : ''} skipped: ${esc(files[k].hidden.join(', '))}</span>` : ''}</span></li>`)
+  const rows = ['life', 'lppi'].filter(k => files[k]).map(k => `<li><span class="kind">${k === 'life' && files.life.combined ? 'Life + LPPI & SII report' : KIND[k]}</span><span>${esc(files[k].name)}${(() => { const hid = files[k].hidden || [], sk = hid.filter(n => !RemitCheck.isSummarySheet(n)), rd = hid.filter(n => RemitCheck.isSummarySheet(n));
+      return (sk.length ? `<span class="hid">${sk.length} hidden sheet${sk.length > 1 ? 's' : ''} skipped: ${esc(sk.join(', '))}</span>` : '') + (rd.length ? `<span class="hid">Hidden summary sheet${rd.length > 1 ? 's' : ''} still read: ${esc(rd.join(', '))}</span>` : ''); })()}</span></li>`)
     .concat(bad.map(n => `<li class="bad"><span class="kind">Not recognised</span>${esc(n)}</li>`));
   $('flist').innerHTML = rows.join('');
   $('drop').classList.toggle('loaded', !!(files.life || files.lppi));
@@ -860,7 +869,12 @@ function showFiles() {
   box.addEventListener('drop', e => { e.preventDefault(); box.classList.remove('over'); bad.length = 0; addFiles([...e.dataTransfer.files]); });
 })();
 
-function readBook(f, pick) { const hid = new Set(f.hidden || []); return XLSX.read(f.buf, { cellDates: true, sheets: f.names.filter(n => !hid.has(n) && pick(n)) }); }
+function readBook(f, pick) {
+  const skip = new Set((f.hidden || []).filter(n => !RemitCheck.isSummarySheet(n)));   // hidden member sheets are skipped; hidden summary sheets are still read
+  const wb = XLSX.read(f.buf, { cellDates: true, sheets: f.names.filter(n => !skip.has(n) && pick(n)) });
+  wb.__hidden = f.hidden || [];
+  return wb;
+}
 const tick = () => new Promise(r => setTimeout(r, 30));
 
 $('run').addEventListener('click', async () => {
