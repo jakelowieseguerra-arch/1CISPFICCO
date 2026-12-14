@@ -229,10 +229,12 @@
       rightNum: (r, c) => (byRow.get(r) || []).find(x => x.c > c && isNum(x.v))
     };
   }
+  // only sheets that were read (hidden sheets are not read, so they are never found here)
   const sheetByName = (wb, want) => {
-    const n = wb.SheetNames.find(s => norm(s) === norm(want));
+    const n = wb.SheetNames.find(s => norm(s) === norm(want) && wb.Sheets[s]);
     return n ? wb.Sheets[n] : null;
   };
+  const sheetMatching = (wb, re) => { const n = wb.SheetNames.find(s => re.test(norm(s)) && wb.Sheets[s]); return n ? wb.Sheets[n] : null; };
   function monthOf(v) {
     if (v instanceof Date) return v.getFullYear() + '-' + String(v.getMonth() + 1).padStart(2, '0');
     if (typeof v === 'string') {
@@ -248,7 +250,7 @@
   // ---------- Life report ----------
   function readLife(wb) {
     const res = { errors: [] };
-    const bws = sheetByName(wb, 'BREAKDOWN') || sheetByName(wb, 'REMITTANCE SUMMARY');
+    const bws = sheetByName(wb, 'BREAKDOWN') || sheetMatching(wb, /^BREAKDOWN\d+$/) || sheetByName(wb, 'REMITTANCE SUMMARY');
     if (!bws) { res.errors.push('No BREAKDOWN sheet found in the Life report.'); return res; }
     const g = grid(bws);
     const plan = g.find(n => n === 'PLAN');
@@ -412,15 +414,15 @@
   // ---------- Plan breakdown (Plan Summary layout), counted from member rows ----------
   const PLAN_ROWS = ['MSCF 150','MSCF 460','MSCF 250','MSCF 350','MSCF 800','MSCF TRINITY','MAF I','MAF II','KOOPAMILYA','RS/IS','LPPI PCL','LPPI GC','LPPI','LPPI FICA','SII','SII PREFERRED','SII INFRA','SII LAB','SIP','IBLISS','GYRT MB','GYRT EMPLOYEES','GYRT OFFICERS/VOLUNTEERS','ICARD'];
   // member sheet name -> plan row (first match wins; Life plans are checked before LPP/SII)
-  const LIFE_SHEET_RULES = [['MSCF 150', /^(PLAN|MSCF|MCSF)(100|150)$/], ['MSCF 460', /^(PLAN|MSCF|MCSF)(365|460)$/], ['MSCF 250', /FORTITUDE|^(PLAN|MSCF|MCSF|FUNERAL)250$/], ['MSCF 350', /FAITH|^(PLAN|MSCF|MCSF)350$/], ['MSCF 800', /^(MSCF|MCSF)?(PLAN|MSCF|MCSF|FUNERAL)800$/], ['MSCF TRINITY', /TRINITY/], ['MAF I', /^MAF(1|I)$/], ['MAF II', /^MAF(2|II)$/], ['KOOPAMILYA', /^MBA/], ['RS/IS', /^RSIS/], ['LPPI PCL', /PTCASH|^LPPPCL/], ['SIP', /^SIP$/]];
-  const LPPI_SHEET_RULES = [['LPPI GC', /^LPP(GC|GGCL)/], ['LPPI', /^LPP(?!GC|GGCL|PCL|PTCASH)/], ['SII PREFERRED', /PREF/], ['SII LAB', /LAB/], ['SII INFRA', /INFRA|INFA/], ['SII', /^(SII|SPP)/]];
+  const LIFE_SHEET_RULES = [['MSCF 150', /^(PLAN|MSCF|MCSF)(100|150)$/], ['MSCF 460', /^(PLAN|MSCF|MCSF)(365|460)$/], ['MSCF 250', /FORTITUDE|^(PLAN|MSCF|MCSF|FUNERAL)250$/], ['MSCF 350', /FAITH|^(PLAN|MSCF|MCSF)350$/], ['MSCF 800', /^(MSCF|MCSF)?(PLAN|MSCF|MCSF|FUNERAL)800$/], ['MSCF TRINITY', /TRINITY/], ['MAF I', /^MAF(1|I)$/], ['MAF II', /^MAF(2|II)$/], ['KOOPAMILYA', /^MBA/], ['RS/IS', /^RSIS/], ['LPPI PCL', /PTCASH|^LPPI?PCL/], ['SIP', /^SIP$/]];
+  const LPPI_SHEET_RULES = [['LPPI GC', /^LPPI?(GC|GGCL)/], ['LPPI', /^LPP(?!I?(GC|GGCL|PCL|PTCASH))/], ['SII PREFERRED', /PREF/], ['SII LAB', /LAB/], ['SII INFRA', /INFRA|INFA/], ['SII', /^(SII|SPP)/]];
   const ALL_SHEET_RULES = LIFE_SHEET_RULES.concat(LPPI_SHEET_RULES);
   // plan labels on BREAKDOWN / REMITTANCE SUMMARY and SUMMARY BREAKDOWN / SUMMARY (normalised) -> plan row
   const PLAN_LABEL_RE = {
     'MSCF 150': /^(MSCF|MCSF|PLAN)(100|150)$/, 'MSCF 460': /^(MSCF|MCSF|PLAN)(365|460)$/, 'MSCF 250': /^(MSCF|MCSF|PLAN|FUNERAL)250$|^FORTITUDE/,
     'MSCF 350': /^(MSCF|MCSF|PLAN)350$|^FAITH/, 'MSCF 800': /^(MSCF|MCSF|PLAN|FUNERAL)800$/, 'MSCF TRINITY': /TRINITY/,
     'MAF I': /^MAF(1|I)$/, 'MAF II': /^MAF(2|II)$/, 'KOOPAMILYA': /^KOOPAMILYA|^MBAUP?GRA|^MBAUPGARDED/, 'RS/IS': /^RSIS|^RSINSURANCE/,
-    'LPPI PCL': /^LPPPCL/, 'LPPI GC': /^LPP(GC|GGCL)/, 'LPPI': /^LPP(CISP)?$|^LPP(NEW|RENEW|RENEWAL)$/,
+    'LPPI PCL': /^LPPI?PCL/, 'LPPI GC': /^LPPI?(GC|GGCL)/, 'LPPI': /^LPPI?(CISP)?$|^LPPI?(NEW|RENEW|RENEWAL)$/,
     'SII': /^(SII|SPP)(REG|REGULAR)?$/, 'SII PREFERRED': /^(SII|SPP)PREF/, 'SII INFRA': /^(SII|SPP)INFRA/, 'SII LAB': /^(SII|SPP)(COOP)?LAB/, 'SIP': /^SIP$|^STUDENTINSURANCE/
   };
   const LPPI_SUMMARY_OF = { 'LPPI GC': 'LPPGC', 'LPPI': 'LPP', 'SII': 'SIIREGULAR', 'SII PREFERRED': 'SIIPREFERRED', 'SII INFRA': 'SIIINFRA', 'SII LAB': 'SIILAB' };
