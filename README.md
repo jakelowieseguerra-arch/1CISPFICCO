@@ -12,6 +12,12 @@ Live site: https://jakelowieseguerra-arch.github.io/1CISPFICCO/
 
 Newest first. Dates are Manila time. **Open this version** shows the page exactly as it was after that revision (via the free raw.githack viewer — click **Open the page** on its "One more step" screen); **See the changes** shows what was edited on GitHub.
 
+### 2026-12-14 — Remittance Checker, revision 13
+[Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/6ebb7bbe40e9d24a46fc4fce94511857adf72720/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/6ebb7bbe40e9d24a46fc4fce94511857adf72720)
+
+- **Adjustment computation:** for each plan, Adjustment = net on the summary sheet − premium counted from the member rows. Life plans use SUMMARY BREAKDOWN; LPP and SII use the LPPI & SII Summary (LPPI is compared with FICA included). Any difference goes in the plan breakdown's ADJUSTMENTS column and in **Copy Values**; no difference leaves it blank. A "To review" item lists each adjustment.
+- **Gender standardization:** a new panel counts every member's Gender cell that isn't exactly Male or Female. M/F become Male/Female; blank or other values are guessed from the first name (same first name elsewhere in the files, then a list of common Filipino names, then the name's ending, then the more common gender). **Standardize genders & download** writes a corrected copy of each workbook — only the Gender cells change; formatting, formulas and other sheets stay as they are, and Excel recalculates on opening. A pop-up then asks whether to run the checker again with the corrected files. Guessed names are listed for review.
+
 ### 2026-12-14 — Home page text and footer (revision 12)
 [Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/ea7661437f6177b962a3852e740041f55ef98e99/index.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/ea7661437f6177b962a3852e740041f55ef98e99)
 
