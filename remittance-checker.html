@@ -783,7 +783,7 @@
       if (offReal.length) add('fail', 'Plan breakdown premiums differ from BREAKDOWN', offReal.map(r => `${r.name}: plan sheets ${peso(r.cmpP)}, BREAKDOWN net ${peso(r.breakdownNet)}`).join('; '));
       if (off.length && !offReal.length) add('pass', 'Plan breakdown premiums match BREAKDOWN once genders are filled in', `${rows.length} plans checked. The only gaps are the members with no gender.`);
       else if (rows.length && !off.length) add('pass', 'Plan breakdown premiums match BREAKDOWN', `${rows.length} plans checked: male + female premium equals the BREAKDOWN net premium.`);
-      const noGender = opts.breakdown.rows.filter(r => !r.has && r.breakdownNet);
+      const noGender = opts.breakdown.rows.filter(r => !r.has && r.breakdownNet && !r.missingN);
       if (noGender.length) add('warn', 'Plans remitted with no member sheet', noGender.map(r => `${r.name} (${peso(r.breakdownNet)})`).join(', ') + (noGender.length > 1 ? ' are on BREAKDOWN but have no member sheet, so they show blank' : ' is on BREAKDOWN but has no member sheet, so it shows blank') + ' in the plan breakdown.');
     }
     if (opts.breakdown) {
