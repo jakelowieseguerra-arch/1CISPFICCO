@@ -425,18 +425,26 @@
   const LPPI_SUMMARY_OF = { 'LPPI GC': 'LPPGC', 'LPPI': 'LPP', 'SII': 'SIIREGULAR', 'SII PREFERRED': 'SIIPREFERRED', 'SII INFRA': 'SIIINFRA', 'SII LAB': 'SIILAB' };
   const ruleFor = (rules, sheet) => { const n = norm(sheet); const hit = rules.find(([, re]) => re.test(n)); return hit ? hit[0] : null; };
 
+  // The member's net premium column: "Premium Due to 1CISP" or "CISP" (net to 1CISP) first, then Premium Due / Premium Paid / Net Premium.
+  const PREM_RES = [/^PREMIUMDUETO1CISP/, /^CISP$/, /^PREMIUMDUE/, /^PREMIUMPAID/, /^NETPREMIUM/, /PREMIUMDUE/];
+  function premCol(g, gh) {
+    for (const r of [gh.r, gh.r - 1, gh.r + 1]) {
+      const cells = g.row(r).filter(x => typeof x.v === 'string');
+      for (const re of PREM_RES) { const x = cells.find(y => re.test(norm(y.v))); if (x) return x.c; }
+    }
+    return null;
+  }
   // Reads one member sheet: finds the GENDER header, then the Sum Insured / Premium / Status / FICA columns by label.
   function readMembers(ws) {
     if (!ws) return null;
     const g = grid(ws);
     const gh = g.list.filter(x => typeof x.v === 'string' && /^GENDER(MF)?$/.test(norm(x.v))).sort((a, b) => a.r - b.r)[0];
     if (!gh) return null;
-    const hdr = [...g.row(gh.r), ...g.row(gh.r + 1)].filter(x => typeof x.v === 'string');
-    const main = g.row(gh.r).filter(x => typeof x.v === 'string');
+    const hdr = [...g.row(gh.r - 1), ...g.row(gh.r), ...g.row(gh.r + 1)].filter(x => typeof x.v === 'string');
     const pick = (cells, res) => { for (const re of res) { const x = cells.find(y => re.test(norm(y.v))); if (x) return x.c; } return null; };
     const col = {
       si: pick(hdr, [/^SUMINSURED/, /^AMOUNTOFCOVERAGE/, /^WORTHOFSERVICE/, /SUMINSURED/]),
-      prem: pick(main, [/^PREMIUMDUETO1CISP/, /^PREMIUMDUE/, /^PREMIUMPAID/, /^NETPREMIUM/, /PREMIUMDUE/]),
+      prem: premCol(g, gh),
       status: pick(hdr, [/^STATUSOFCOVERAGE/]),
       fica: pick(hdr, [/^TOTALDUEFIC/, /^PREMIUMDUEFIC/])
     };
@@ -514,6 +522,11 @@
         else if (life && life.summaryNets && PLAN_LABEL_RE[name]) {
           const keys = Object.keys(life.summaryNets).filter(k => PLAN_LABEL_RE[name].test(k));
           if (keys.length) { net = keys.reduce((a, k) => a + life.summaryNets[k], 0); netFrom = 'SUMMARY BREAKDOWN'; }
+          // some branches have no LPP GC column on the summary: their LPP figure then includes LPP GC
+          if (keys.length && name === 'LPPI' && !Object.keys(life.summaryNets).some(k => PLAN_LABEL_RE['LPPI GC'].test(k))) {
+            const gc = rows.find(x => x.name === 'LPPI GC');
+            if (gc && gc.breakdownNet) { net -= gc.breakdownNet; netFrom = 'SUMMARY BREAKDOWN (LPP less LPP GC)'; }
+          }
         }
         if (net !== undefined) {
           r.netSummary = net; r.netSummaryFrom = netFrom; r.memberNet = r.cmpP + r.missingP;
@@ -573,11 +586,10 @@
         const rowsSet = new Set();
         for (const c of [firstH, lastH].filter(Boolean)) for (const x of g.list) if (x.c === c.c && x.r >= start && typeof x.v === 'string' && x.v.trim()) rowsSet.add(x.r);
         // a member row has a premium or sum insured (not a SUM total), or already a gender; this leaves out signature and note lines
-        const hdr = [...g.row(gh.r), ...g.row(gh.r + 1)].filter(x => typeof x.v === 'string');
-        const main = g.row(gh.r).filter(x => typeof x.v === 'string');
+        const hdr = [...g.row(gh.r - 1), ...g.row(gh.r), ...g.row(gh.r + 1)].filter(x => typeof x.v === 'string');
         const pickC = (cells, res) => { for (const re of res) { const x = cells.find(y => re.test(norm(y.v))); if (x) return x.c; } return null; };
         const siC = pickC(hdr, [/^SUMINSURED/, /^AMOUNTOFCOVERAGE/, /^WORTHOFSERVICE/, /SUMINSURED/]);
-        const prC = pickC(main, [/^PREMIUMDUETO1CISP/, /^PREMIUMDUE/, /^PREMIUMPAID/, /^NETPREMIUM/, /PREMIUMDUE/]);
+        const prC = premCol(g, gh);
         const hasAmt = r => [prC, siC].some(c => { if (c == null) return false; const x = g.at(r, c); return x && isNum(x.v) && x.v > 0 && !(x.f && (/SUM\(/i.test(x.f) || !new RegExp('[A-Z]\\$?' + r + '(?!\\d)').test(x.f))); });
         const isStd = r => { const x = g.at(r, gh.c); return x && /^(M|F|MALE|FEMALE)$/i.test(String(x.v).trim()); };
         const members = [...rowsSet].filter(r => hasAmt(r) || isStd(r)).sort((a, b) => a - b).map(r => {
