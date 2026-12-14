@@ -12,6 +12,15 @@ Live site: https://jakelowieseguerra-arch.github.io/1CISPFICCO/
 
 Newest first. Dates are Manila time. **Open this version** shows the page exactly as it was after that revision (via the free raw.githack viewer — click **Open the page** on its "One more step" screen); **See the changes** shows what was edited on GitHub.
 
+### 2026-12-14 — Remittance Checker, revision 15
+[Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/ee1a4b7304fb81df8c4bddb34f94d4f129aff4f9/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/ee1a4b7304fb81df8c4bddb34f94d4f129aff4f9)
+
+- **Combined workbooks** (Quezon Bukidnon format) are supported: one file with a **REMITTANCE SUMMARY** sheet (read as BREAKDOWN), a **SUMMARY** sheet (read as SUMMARY BREAKDOWN) and the Life, LPP and SII member sheets together. It is labelled "Life + LPPI & SII report" and needs no separate LPPI & SII file. This fixes "Could not find the TOTAL PREMIUM row or product headers on Summary."
+- Plan names are matched by pattern, so more spellings are recognised: FUNERAL 800/250, MSCF PLAN 800, MCSF 460, LPP (NEW)/(RENEW), LPP - GGCL, SPP REG./SII (reg), SPP PREF./SII(pref), SPP/SII COOP. LAB, SII- INFA.
+- The net premium is read from a **CISP** column when a sheet has one (Quezon's Premium Due is the gross). Column labels one row above GENDER are found too.
+- When the summary sheet has no LPP GC column, its LPP figure includes LPP GC; the LPPI adjustment now takes LPP GC (from the breakdown) off first.
+- Plans whose members only lack a gender are no longer listed as "remitted with no member sheet".
+
 ### 2026-12-14 — Remittance Checker, revision 14
 [Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/30b676c989786ef9eb52338c232da4480933a5ae/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/30b676c989786ef9eb52338c232da4480933a5ae)
 
