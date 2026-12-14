@@ -12,6 +12,11 @@ Live site: https://jakelowieseguerra-arch.github.io/1CISPFICCO/
 
 Newest first. Dates are Manila time. **Open this version** shows the page exactly as it was after that revision (via the free raw.githack viewer — click **Open the page** on its "One more step" screen); **See the changes** shows what was edited on GitHub.
 
+### 2026-12-14 — Remittance Checker, revision 16
+[Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/4ae9ad575912d533534a791fe1e7db84c27f4e21/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/4ae9ad575912d533534a791fe1e7db84c27f4e21)
+
+- **Hidden sheets are skipped.** Sheets hidden in Excel (including "very hidden") are not read, counted, compared or gender-corrected — only visible sheets are computed. The file list shows how many hidden sheets were skipped and their names. Unhide a sheet in Excel if it should be included.
+
 ### 2026-12-14 — Remittance Checker, revision 15
 [Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/ee1a4b7304fb81df8c4bddb34f94d4f129aff4f9/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/ee1a4b7304fb81df8c4bddb34f94d4f129aff4f9)
 
