@@ -6,6 +6,7 @@
 <title>Remittance Checker – 1CISP · FICCO</title>
 <link rel="icon" href="logo.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
   :root{--ink:#1c2430;--muted:#5b6470;--line:#d7dce5;--bg:#eef1f6;--card:#fff;--brand:#1e4fa0;--brand-dk:#123a80;--brand-lt:#2a63c0;--ye:#f2c200;--rd:#c8262f;--gy:#9aa3ae;--th:#eef2f8;--fail:#b42318;--failbg:#fdecea;--warn:#8a5c00;--warnbg:#fff6dd;--pass:#1a7f37;--passbg:#e8f5ec;color-scheme:light dark}
   @media (prefers-color-scheme: dark){:root{--ink:#e9edf3;--muted:#9aa5b4;--line:#2f3946;--bg:#10151c;--card:#1a212b;--brand:#5b93e6;--th:#222b37;--fail:#ff8a80;--failbg:#3a1d1d;--warn:#f2c200;--warnbg:#342b10;--pass:#6fd08c;--passbg:#163023}}
@@ -35,6 +36,21 @@
   button{background:#1e4fa0;color:#fff;border:0;border-radius:8px;padding:10px 18px;font:inherit;font-weight:600;cursor:pointer}
   button:disabled{opacity:.45;cursor:not-allowed}
   .scope{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:10px 14px;margin:-8px 0 16px;font-size:14px}
+  .gcard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:0 0 18px}
+  .gcard h3{margin:0 0 4px}
+  .gcard p{margin:0 0 10px;color:var(--muted);font-size:14px}
+  .gactions{margin-bottom:6px}
+  .gcard summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--brand);margin-top:6px}
+  .gwrap{max-height:360px;overflow:auto;margin-top:8px;border:1px solid var(--line);border-radius:8px}
+  table.gtab{border:0;border-radius:0;font-size:13px}
+  .gtab th,.gtab td{text-align:left;white-space:nowrap}
+  .gtab td.unsure{color:var(--warn);font-weight:600}
+  .modal{position:fixed;inset:0;background:rgba(10,20,35,.55);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+  .modal.hidden{display:none}
+  .mbox{background:var(--card);color:var(--ink);border-radius:12px;max-width:520px;width:100%;padding:22px 24px;box-shadow:0 12px 40px rgba(0,0,0,.3);border-top:5px solid #1e4fa0}
+  .mbox h3{margin:0 0 8px;color:var(--brand)}
+  .mbox p{margin:0 0 16px;font-size:14px;color:var(--muted);word-break:break-word}
+  .mbtns{display:flex;gap:10px;flex-wrap:wrap}
   .row2{margin:-6px 0 14px}
   .privacy{font-size:13px;color:var(--muted);margin:0}
   #status{margin:12px 0;color:var(--muted)}
@@ -149,6 +165,12 @@
     <p id="scope" class="scope hidden"></p>
     <div class="kpis" id="kpis"></div>
     <ul class="checks" id="checks"></ul>
+    <section id="gsec" class="gcard hidden">
+      <h3>Gender standardization</h3>
+      <p id="gsum"></p>
+      <div class="gactions"><button id="gfix" type="button">Standardize genders &amp; download</button></div>
+      <details id="gdet" class="hidden"><summary id="gdetSum"></summary><div class="gwrap"><table class="gtab" id="gtab"></table></div></details>
+    </section>
     <div class="pbhead"><h3>Plan breakdown</h3><div class="pbbtns"><button id="copyG" class="ghost" title="Male: no. insured, sum assured, premium · Female: no. insured, sum assured, premium · Adjustments · New. One line per plan, no headers.">Copy Values</button></div></div>
     <div class="pbwrap"><table id="plans" class="pb"></table></div>
     <p class="note2" id="pbnote"></p>
@@ -159,6 +181,14 @@
     </div>
   </section>
 </main>
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="mbox">
+    <h3 id="mTitle">Corrected file downloaded</h3>
+    <p id="mText"></p>
+    <div class="mbtns"><button id="mYes" type="button">Yes, run the checker again</button><button id="mNo" type="button" class="ghost">No, keep these results</button></div>
+  </div>
+</div>
+
 <footer class="note">The checker finds totals by their labels (PLAN, NET PREMIUM, SUBTOTAL, TOTAL PREMIUM, Net Remittance), so rows can move from month to month.</footer>
 
 <script>
@@ -285,6 +315,21 @@
         bankCharge: pick(n => n.includes('BANKCHARGE')),
         netRemittance: pick(n => n.startsWith('NETREMIT'))
       };
+      // per-plan net on SUMMARY BREAKDOWN: a header row with plan names alternating with "NO. OF MEMBERS"
+      res.summaryNets = {};
+      const nm = s.find(n => n === 'NOOFMEMBERS');
+      if (nm) {
+        const heads = s.row(nm.r).filter(x => typeof x.v === 'string' && !['NOOFMEMBERS', 'TOTAL', 'TYPEOFINSURANCE'].includes(norm(x.v)) && x.c > 1);
+        const lastR = Math.max(...s.list.map(x => x.r));
+        for (let r = nm.r + 1; r <= Math.min(lastR, nm.r + 10); r++) {
+          const a = s.at(r, 1);
+          if (a && /^GLCODE/.test(norm(a.v))) continue;
+          const vals = heads.map(h => s.at(r, h.c)).filter(y => y && isNum(y.v));
+          if (!vals.length) continue;
+          for (const h of heads) { const y = s.at(r, h.c); if (y && isNum(y.v)) res.summaryNets[norm(h.v)] = (res.summaryNets[norm(h.v)] || 0) + y.v; }
+          break;
+        }
+      }
       const tl = s.find(n => n.startsWith('TOTALREMIT'));
       res.summaryItems = tl ? s.list.filter(x => x.c === tl.c && typeof x.v === 'string' && !/^(TOTALREMIT|TOTALINSURED|NETREMIT)/.test(norm(x.v)))
         .map(x => { const y = s.rightNum(x.r, x.c); return y && y.v ? { label: x.v.replace(/\s+/g, ' ').trim(), v: y.v } : null; }).filter(Boolean) : [];
@@ -368,6 +413,8 @@
   const LIFE_SHEET_RULES = [['MSCF 150', /^PLAN(100|150)$/], ['MSCF 460', /^PLAN(365|460)$/], ['MSCF 250', /FORTITUDE|^PLAN250$/], ['MSCF 350', /FAITH|^PLAN350$/], ['MSCF 800', /^PLAN800$/], ['MSCF TRINITY', /TRINITY/], ['MAF I', /^MAF(1|I)$/], ['MAF II', /^MAF(2|II)$/], ['KOOPAMILYA', /^MBA/], ['RS/IS', /^RSIS/], ['LPPI PCL', /PTCASH|^LPPPCL/], ['SIP', /^SIP$/]];
   const LPPI_SHEET_RULES = [['LPPI GC', /^LPPGC/], ['LPPI', /^LPP(?!GC)/], ['SII PREFERRED', /PREFERRED/], ['SII LAB', /LAB/], ['SII INFRA', /INFRA/], ['SII', /^SII/]];
   const BREAKDOWN_OF = { 'MSCF 150': ['MSCF100', 'MSCF150'], 'MSCF 460': ['MSCF365', 'MSCF460'], 'MSCF 250': ['FORTITUDE', 'MSCF250'], 'MSCF 350': ['FAITH', 'MSCF350'], 'MSCF 800': ['MSCF800'], 'MSCF TRINITY': ['TRINITY', 'MSCFTRINITY'], 'MAF I': ['MAF1', 'MAFI'], 'MAF II': ['MAF2', 'MAFII'], 'KOOPAMILYA': ['KOOPAMILYAMBA', 'KOOPAMILYA', 'MBAUPGRADE', 'MBAUPGRADED'], 'LPPI PCL': ['LPPPCL'], 'LPPI GC': ['LPPGC'], 'LPPI': ['LPP'], 'SII': ['SPP', 'SII'], 'SII PREFERRED': ['SPPPREFERRED', 'SIIPREFERRED'], 'SII INFRA': ['SPPINFRAFUND', 'SIIINFRA'], 'SII LAB': ['SPPCOOPLAB', 'SIILAB'], 'SIP': ['SIP', 'STUDENTINSURANCEPLAN'] };
+  const SB_OF = { 'MSCF 150': ['MSCF100', 'MSCF150'], 'MSCF 460': ['MSCF365', 'MSCF460'], 'MSCF 250': ['MSCF250', 'FORTITUDE', 'FORTITUDE250'], 'MSCF 350': ['MSCF350', 'FAITH', 'FAITH350'], 'MSCF 800': ['MSCF800'], 'MSCF TRINITY': ['TRINITY', 'MSCFTRINITY'], 'MAF I': ['MAFI', 'MAF1'], 'MAF II': ['MAFII', 'MAF2'], 'KOOPAMILYA': ['KOOPAMILYA', 'KOOPAMILYAMBA', 'MBAUPGRADE', 'MBAUPGRADED', 'MBAUPGARDED'], 'RS/IS': ['RSIS'], 'LPPI PCL': ['LPPPCL'], 'LPPI GC': ['LPPGC'], 'LPPI': ['LPPCISP', 'LPP'], 'SII': ['SII', 'SPP'], 'SII PREFERRED': ['SIIPREFERRED', 'SPPPREFERRED'], 'SII INFRA': ['SIIINFRA', 'SPPINFRA', 'SPPINFRAFUND'], 'SII LAB': ['SIILAB', 'SPPCOOPLAB'], 'SIP': ['SIP'] };
+  const LPPI_SUMMARY_OF = { 'LPPI GC': 'LPPGC', 'LPPI': 'LPP', 'SII': 'SIIREGULAR', 'SII PREFERRED': 'SIIPREFERRED', 'SII INFRA': 'SIIINFRA', 'SII LAB': 'SIILAB' };
   const ruleFor = (rules, sheet) => { const n = norm(sheet); const hit = rules.find(([, re]) => re.test(n)); return hit ? hit[0] : null; };
 
   // Reads one member sheet: finds the GENDER header, then the Sum Insured / Premium / Status / FICA columns by label.
@@ -417,7 +464,7 @@
     const y = g.row(x.r).find(z => z.c > x.c && typeof z.v === 'string' && z.v.trim()); return y ? y.v.trim() : null;
   }
 
-  function planBreakdown(lifeWb, lppiWb, life) {
+  function planBreakdown(lifeWb, lppiWb, life, lppiRes) {
     const groups = {}, sources = {}, others = [], missing = [];
     const take = (wb, rules) => {
       if (!wb) return;
@@ -451,6 +498,21 @@
       }
       r.missingP = missing.filter(x => x.plan === name).reduce((a, x) => a + x.premium, 0);
       r.missingN = missing.filter(x => x.plan === name).reduce((a, x) => a + x.cells.length, 0);
+      // Adjustment = net on the summary sheet − premium counted from the member rows (only when the plan's member sheets were read)
+      if (name !== 'LPPI FICA' && groups[name]) {
+        let net, netFrom;
+        const lk = LPPI_SUMMARY_OF[name];
+        if (lk && lppiRes && lppiRes.products && lppiRes.products[lk]) { net = lppiRes.products[lk].premium; netFrom = 'LPPI & SII Summary'; }
+        else if (life && life.summaryNets && SB_OF[name]) {
+          const keys = SB_OF[name].filter(k => life.summaryNets[k] !== undefined);
+          if (keys.length) { net = keys.reduce((a, k) => a + life.summaryNets[k], 0); netFrom = 'SUMMARY BREAKDOWN'; }
+        }
+        if (net !== undefined) {
+          r.netSummary = net; r.netSummaryFrom = netFrom; r.memberNet = r.cmpP + r.missingP;
+          const d = r2(net - r.memberNet);
+          r.adj = Math.abs(d) >= 0.005 ? d : 0;
+        }
+      }
       rows.push(r);
     }
     // LPPI computation box: one row per LPP sheet; premium = Premium Paid (includes FICA), red = FICA, final = premium - FICA
@@ -464,13 +526,144 @@
     return { rows, branch, others, missing, lppiComp };
   }
 
+
+  // ---------- Gender standardization ----------
+  const F_NAMES = new Set(('MARIA MARY MA ANNA ANA ANN ANNE ROSE ROSA ROSARIO ROSALIE ROSALINDA ROSEMARIE ROSEMARY ELIZABETH ELENA ELLEN EMMA GRACE JOY JOCELYN JENNIFER JENNY JANE JANET JANICE JASMIN JASMINE LIZA LISA LORNA LORENA LUZ LUZVIMINDA LILIBETH LEONORA LETICIA LINDA MARILOU MARILYN MARIBEL MARICEL MARICAR MARISSA MARITES MARLENE MERLY MERLYN MILA MYRNA NORMA NENITA NIDA NORA PERLA PRECIOUS PRISCILLA RACHEL REBECCA REGINA RHEA RICA ROWENA RUBY RUTH SALVACION SARAH SARA SHEILA SHIRLEY SONIA SUSAN SUSANA TERESITA TERESA THELMA VILMA VIRGINIA VIVIAN WILMA YOLANDA ZENAIDA AILEEN AIDA ALMA AMELIA ANGELA ANGELICA ANALYN ARLENE BEATRIZ BELEN BERNADETTE CARMEN CAROLINA CATHERINE CECILIA CHARITO CHERRY CHRISTINE CRISTINA KRISTINE CORAZON DAISY DIANA DOLORES EDNA EMILY ERLINDA ESTRELLA EVELYN FE FELICIDAD FLORDELIZA FLORENCE GEMMA GINA GLORIA HAZEL HELEN IMELDA IRENE ISABEL JESSICA JOSEPHINE JUDY JULIE JULIETA KAREN KATHERINE LAARNI LEAH LEA LIEZEL LORELIE LOURDES MAGDALENA MARGARITA MARJORIE MELODY MICHELLE MIRASOL NANCY NATIVIDAD NOEMI OFELIA PAZ PILAR REMEDIOS RICHELLE ROCHELLE SOLEDAD SYLVIA TESS TRINIDAD VERONICA VICTORIA ANNABELLE APRIL MAY CHARLENE CHARMAINE CHERYL CLARISSA DIVINA DONNA EDITHA ELSA ESPERANZA EUNICE FATIMA FLORA GENEVIEVE HERMINIA JOAN JOANNA JOVELYN JUVY KIMBERLY LANIE LEONILA LIGAYA LOLITA LYDIA MARIEL MARIETTA MARIVIC MELANIE MERCEDES MINDA NELIA NINA ROSITA ROSALINA SHARON VENUS VIRGIE ZENY ADELAIDA ADORACION AMALIA ANITA AURORA CONCEPCION CONCHITA CORA DELIA EMELITA ESTELA EULALIA FELISA GERALDINE HONEYLYN JOSEFA JOSEFINA LUCIA LUCILA MARCELA NATALIE NELLY PACITA PURITA SALOME VIOLETA MAE MARIE MARIAN MARIANNE MAILYN MARY JOY JOYCE KATE KATRINA KRISTINA LOVELY MARGIE MARIFE MARILYN MAUREEN MERLINDA NERISSA NORIE PAMELA RAQUEL ROSALYN SHEENA SHERYL STEPHANIE TINA VANESSA WENDY YVONNE ZENAIDA ELVIRA ERMA ESTER ESTHER EVA GERLIE GLENDA GRETCHEN HAIDEE IVY JANETTE JEAN JOANNE JONALYN JUANITA JULIET LAILA LALAINE LEILANI LIEZL LIZ LOVELLA LUISA MADELYN MARICRIS MARLYN MELBA MILAGROS MIRIAM MONICA NOVA PATRICIA REYNALYN RIZA ROCHELLE ROSELYN RUFINA SHAIRA TRISHA ANGEL? ').replace(/\?/g, '').split(/\s+/).filter(Boolean));
+  const M_NAMES = new Set(('JOSE JUAN JOHN JOHNNY JOSEPH JESUS JOEL JONATHAN JOSHUA MARK MARCO MARIO MANUEL MICHAEL MIGUEL ANTONIO ANDRES ANGELO ARNEL ARNOLD ALBERTO ALFREDO ALEXANDER ALEX ALLAN ALVIN ARMANDO ARTURO BENJAMIN BERNARD BIENVENIDO BONIFACIO CARLOS CARLO CESAR CHRISTOPHER DANIEL DANILO DANTE DARWIN DAVID DENNIS DIOSDADO DOMINADOR EDGAR EDUARDO EDWIN EFREN ELMER EMMANUEL ERNESTO ERWIN FELIX FERDINAND FERNANDO FLORENCIO FRANCISCO FREDDIE GABRIEL GERARDO GILBERT GREGORIO HENRY HERMINIO ISIDRO JAIME JAMES JASON JEFFREY JERRY JIMMY JOEY JOVEN JULIUS JUNIOR KENNETH LARRY LEO LEONARDO LORENZO LUIS MARCELINO MARVIN MAXIMO MELCHOR NESTOR NICANOR NOEL OSCAR PABLO PATRICK PAUL PEDRO PETER RAFAEL RAMON RANDY RAUL RAYMOND REYNALDO RICARDO RICHARD ROBERT ROBERTO RODEL RODOLFO RODRIGO ROGELIO ROLANDO ROMEO RONALD RONNIE ROY RUBEN SALVADOR SAMUEL SANTIAGO SERGIO TEODORO TOMAS VICENTE VICTOR VIRGILIO WILFREDO WILLIAM WILSON ZALDY ANTHONY ARCHIE BRIAN CHARLIE CLARENCE CRISANTO DOMINGO EUGENE FELIPE GENARO GLENN HAROLD IGNACIO JERWIN JOMAR LEONIDES LITO MARLON NELSON ORLANDO PRIMO RENATO REX RICKY ROMMEL RUEL SIMEON TEOFILO VALENTIN WARREN ALDRIN ALBERT ARVIN BRYAN CHRISTIAN CRISTOPHER DARYL DINDO EDMUND EDISON ELPIDIO EMILIO ERIC ESTEBAN FAUSTINO FRANCIS GERRY GILBERTO HONORIO JERICHO JOVITO JUNREY KEVIN LEONCIO LEOPOLDO LUCIO MAMERTO MARIANO NARCISO NORBERTO PRUDENCIO REGINO ROLLY SATURNINO SEVERINO TEODULO TIRSO VENANCIO WENDELL WINSTON JOHNREY JAYSON JERSON JOMER JUNJUN REYMOND REYNANTE RODERICK RONNEL RUSSEL VINCENT ALJON ARJAY CEDRIC DEXTER DONDON EDGARDO ELIAS FRANKLIN GARRY GODOFREDO HERMOGENES JUANITO JULIAN LAURENCE LEONEL LOUIE MARIANITO NICOLAS NOLI OLIVER PERFECTO RAMIL RENE REY REYNALD RICO ROEL RONEL SANTOS TEODORICO VIRGILIO WALTER WILMER').split(/\s+/).filter(Boolean));
+  const tokensOf = s => String(s || '').toUpperCase().replace(/[^A-ZÑ ]/g, ' ').replace(/Ñ/g, 'N').split(/\s+/).filter(t => t && !['JR', 'SR', 'II', 'III', 'IV'].includes(t));
+  function guessGender(first, known, fallback) {
+    const toks = tokensOf(first);
+    if (!toks.length) return { g: fallback, how: 'Most common gender (no first name)' };
+    if (toks[0] === 'MA' || toks[0] === 'MARIA') return { g: 'Female', how: 'Common name list' };
+    for (const t of toks.slice(0, 2)) {
+      const k = known[t];
+      if (k && (k.M + k.F) >= 2 && Math.max(k.M, k.F) / (k.M + k.F) >= 0.7) return { g: k.M > k.F ? 'Male' : 'Female', how: `Same first name in the files (${k.M} M / ${k.F} F)` };
+      if (F_NAMES.has(t)) return { g: 'Female', how: 'Common name list' };
+      if (M_NAMES.has(t)) return { g: 'Male', how: 'Common name list' };
+      if (k && (k.M + k.F) >= 1) return { g: k.M >= k.F ? 'Male' : 'Female', how: `Same first name in the files (${k.M} M / ${k.F} F)` };
+    }
+    const t = toks[0];
+    if (/(ZEL|CEL|BEL|CHEL|ELLE|ETTE|LYN|LYNNE|LEEN|LENE|ISSA|BETH|INE|INA|ITA|A)$/.test(t)) return { g: 'Female', how: 'Name ending (unsure)' };
+    if (/(O|OS|US|EL|ON|ER|AR|IN|AN|EY|ICK|ERT|OND|ALD|ARD|RO|TO)$/.test(t)) return { g: 'Male', how: 'Name ending (unsure)' };
+    return { g: fallback, how: 'Most common gender (unsure)' };
+  }
+
+  // books: [{ key, label, wb }] parsed with SheetJS (formulas kept). Returns every gender cell that is not exactly "Male" or "Female" on a member row.
+  function genderPlan(books) {
+    const sheets = [];
+    for (const book of books) {
+      if (!book || !book.wb) continue;
+      for (const sheet of book.wb.SheetNames) {
+        const g = grid(book.wb.Sheets[sheet]);
+        const gh = g.list.filter(x => typeof x.v === 'string' && /^GENDER(MF)?$/.test(norm(x.v))).sort((a, b) => a.r - b.r)[0];
+        if (!gh) continue;
+        const hdrCells = g.list.filter(x => typeof x.v === 'string' && x.r >= gh.r - 1 && x.r <= gh.r + 2 && x.c < gh.c);
+        const firstH = hdrCells.find(x => /^(FIRST|GIVEN)/.test(norm(x.v)));
+        const lastH = hdrCells.find(x => /^(LAST|SURNAME)/.test(norm(x.v)));
+        if (!firstH && !lastH) continue;
+        const start = Math.max(gh.r, firstH ? firstH.r : 0, lastH ? lastH.r : 0) + 1;
+        const rowsSet = new Set();
+        for (const c of [firstH, lastH].filter(Boolean)) for (const x of g.list) if (x.c === c.c && x.r >= start && typeof x.v === 'string' && x.v.trim()) rowsSet.add(x.r);
+        // a member row has a premium or sum insured (not a SUM total), or already a gender; this leaves out signature and note lines
+        const hdr = [...g.row(gh.r), ...g.row(gh.r + 1)].filter(x => typeof x.v === 'string');
+        const main = g.row(gh.r).filter(x => typeof x.v === 'string');
+        const pickC = (cells, res) => { for (const re of res) { const x = cells.find(y => re.test(norm(y.v))); if (x) return x.c; } return null; };
+        const siC = pickC(hdr, [/^SUMINSURED/, /^AMOUNTOFCOVERAGE/, /^WORTHOFSERVICE/, /SUMINSURED/]);
+        const prC = pickC(main, [/^PREMIUMDUETO1CISP/, /^PREMIUMDUE/, /^PREMIUMPAID/, /^NETPREMIUM/, /PREMIUMDUE/]);
+        const hasAmt = r => [prC, siC].some(c => { if (c == null) return false; const x = g.at(r, c); return x && isNum(x.v) && x.v > 0 && !(x.f && (/SUM\(/i.test(x.f) || !new RegExp('[A-Z]\\$?' + r + '(?!\\d)').test(x.f))); });
+        const isStd = r => { const x = g.at(r, gh.c); return x && /^(M|F|MALE|FEMALE)$/i.test(String(x.v).trim()); };
+        const members = [...rowsSet].filter(r => hasAmt(r) || isStd(r)).sort((a, b) => a - b).map(r => {
+          const gx = g.at(r, gh.c), fx = firstH && g.at(r, firstH.c), lx = lastH && g.at(r, lastH.c);
+          return { r, addr: XLSX_addr(gh.c, r), cur: gx && gx.v != null ? String(gx.v).trim() : '', formula: !!(gx && gx.f),
+            first: fx && typeof fx.v === 'string' ? fx.v.trim() : '', last: lx && typeof lx.v === 'string' ? lx.v.trim() : '' };
+        }).filter(m => !/^(TOTAL|SUBTOTAL|PREPARED|CHECKED|NOTED|APPROVED|CERTIFIED)/.test(norm(m.last || m.first)));
+        sheets.push({ key: book.key, label: book.label, sheet, members });
+      }
+    }
+    const std = v => { const u = v.toUpperCase(); return u === 'M' || u === 'MALE' ? 'Male' : u === 'F' || u === 'FEMALE' ? 'Female' : null; };
+    const known = {}; let nM = 0, nF = 0;
+    for (const s of sheets) for (const m of s.members) {
+      const v = std(m.cur); if (!v) continue;
+      v === 'Male' ? nM++ : nF++;
+      const t = tokensOf(m.first)[0]; if (!t || t === 'MA') continue;
+      (known[t] = known[t] || { M: 0, F: 0 })[v === 'Male' ? 'M' : 'F']++;
+    }
+    const fallback = nF >= nM ? 'Female' : 'Male';
+    const changes = [];
+    let members = 0, already = 0;
+    for (const s of sheets) for (const m of s.members) {
+      members++;
+      if (m.formula) continue;
+      if (m.cur === 'Male' || m.cur === 'Female') { already++; continue; }
+      const v = std(m.cur);
+      if (v) changes.push({ key: s.key, label: s.label, sheet: s.sheet, addr: m.addr, from: m.cur, to: v, how: 'Reformatted', name: '' });
+      else { const gg = guessGender(m.first, known, fallback); changes.push({ key: s.key, label: s.label, sheet: s.sheet, addr: m.addr, from: m.cur, to: gg.g, how: gg.how, name: (m.first + ' ' + m.last).trim() }); }
+    }
+    return { members, already, changes, guessed: changes.filter(c => c.how !== 'Reformatted'), fallback };
+  }
+
+  // Writes the new gender values straight into the workbook's XML so formatting, formulas and other sheets stay as they are.
+  async function applyGender(JSZip, buf, changes) {
+    const zip = await JSZip.loadAsync(buf);
+    const wbXml = await zip.file('xl/workbook.xml').async('string');
+    const rels = await zip.file('xl/_rels/workbook.xml.rels').async('string');
+    const relTarget = {};
+    for (const m of rels.matchAll(/<Relationship\b[^>]*>/g)) {
+      const id = /\bId="([^"]+)"/.exec(m[0]), t = /\bTarget="([^"]+)"/.exec(m[0]);
+      if (id && t) relTarget[id[1]] = t[1];
+    }
+    const unesc = s => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+    const pathOf = {};
+    for (const m of wbXml.matchAll(/<sheet\b[^>]*>/g)) {
+      const nm = /\bname="([^"]*)"/.exec(m[0]), rid = /\br:id="([^"]+)"/.exec(m[0]) || /\bid="([^"]+)"/.exec(m[0]);
+      if (!nm || !rid || !relTarget[rid[1]]) continue;
+      let t = relTarget[rid[1]]; t = t.startsWith('/') ? t.slice(1) : 'xl/' + t.replace(/^\.\//, '');
+      pathOf[unesc(nm[1])] = t;
+    }
+    const colNum = s => { let c = 0; for (const ch of s) c = c * 26 + ch.charCodeAt(0) - 64; return c; };
+    const bySheet = {};
+    for (const ch of changes) (bySheet[ch.sheet] = bySheet[ch.sheet] || []).push(ch);
+    let written = 0;
+    for (const [sheet, list] of Object.entries(bySheet)) {
+      const p = pathOf[sheet]; if (!p || !zip.file(p)) continue;
+      let xml = await zip.file(p).async('string');
+      for (const ch of list) {
+        const m = /^([A-Z]+)(\d+)$/.exec(ch.addr); const col = m[1], row = m[2];
+        const cellRe = new RegExp('<c r="' + ch.addr + '"(?=[\\s>/])([^>]*?)(/>|>[\\s\\S]*?</c>)');
+        const newCell = attrs => { const s = /\bs="(\d+)"/.exec(attrs || ''); return '<c r="' + ch.addr + '"' + (s ? ' s="' + s[1] + '"' : '') + ' t="inlineStr"><is><t>' + ch.to + '</t></is></c>'; };
+        const hit = cellRe.exec(xml);
+        if (hit) { xml = xml.slice(0, hit.index) + newCell(hit[1]) + xml.slice(hit.index + hit[0].length); written++; continue; }
+        const rowRe = new RegExp('<row r="' + row + '"(?=[\\s>/])[^>]*?(/>|>)');
+        const rh = rowRe.exec(xml); if (!rh) continue;
+        if (rh[1] === '/>') { const open = rh[0].slice(0, -2) + '>'; xml = xml.slice(0, rh.index) + open + newCell('') + '</row>' + xml.slice(rh.index + rh[0].length); written++; continue; }
+        const bodyStart = rh.index + rh[0].length, bodyEnd = xml.indexOf('</row>', bodyStart);
+        const body = xml.slice(bodyStart, bodyEnd);
+        let insertAt = body.length;
+        for (const cm of body.matchAll(/<c r="([A-Z]+)\d+"/g)) if (colNum(cm[1]) > colNum(col)) { insertAt = cm.index; break; }
+        xml = xml.slice(0, bodyStart) + body.slice(0, insertAt) + newCell('') + body.slice(insertAt) + xml.slice(bodyEnd);
+        written++;
+      }
+      zip.file(p, xml);
+    }
+    // ask Excel to recalculate formulas (e.g. the male/female COUNTIF blocks) when the file is opened
+    let w2 = wbXml;
+    if (/<calcPr\b/.test(w2)) w2 = w2.replace(/<calcPr\b([^>]*?)(\/?)>/, (m, a, sl) => '<calcPr' + a.replace(/\sfullCalcOnLoad="[^"]*"/, '') + ' fullCalcOnLoad="1"' + sl + '>');
+    else {
+      const after = ['</definedNames>', '</externalReferences>', '</functionGroups>', '</sheets>'].find(t => w2.includes(t));
+      if (after) w2 = w2.replace(after, after + '<calcPr fullCalcOnLoad="1"/>');
+    }
+    zip.file('xl/workbook.xml', w2);
+    const out = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+    return { bytes: out, written };
+  }
+
   // ---------- checks ----------
   const MAP = { LPPGC: 'LPPGC', LPP: 'LPP', SPP: 'SIIREGULAR', SPPCOOPLAB: 'SIILAB', SIILAB: 'SIILAB', SIIPREFERRED: 'SIIPREFERRED', SPPPREFERRED: 'SIIPREFERRED', SPPINFRAFUND: 'SIIINFRA' };
   const PS_MAP = { LPPGC: 'LPPIGC', LPP: 'LPPI', SIIREGULAR: 'SII', SIIPREFERRED: 'SIIPREFERRED', SIIINFRA: 'SIIINFRA', SIILAB: 'SIILAB' };
 
   function check(life, lppi, opts = {}) {
     const checks = [], add = (status, title, detail) => checks.push({ status, title, detail });
-    const peso = v => '₱' + (v == null ? '—' : Number(v).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+    const peso = v => v == null ? '₱—' : (v < 0 ? '−₱' : '₱') + Math.abs(Number(v)).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const hasLife = !!(life && life.plans);
     life = life || {};
     const plans = (life.plans || []).filter(p => p.gross || p.net || p.acct);
@@ -573,12 +766,18 @@
       const noGender = opts.breakdown.rows.filter(r => !r.has && r.breakdownNet);
       if (noGender.length) add('warn', 'Plans remitted with no member sheet', noGender.map(r => `${r.name} (${peso(r.breakdownNet)})`).join(', ') + (noGender.length > 1 ? ' are on BREAKDOWN but have no member sheet, so they show blank' : ' is on BREAKDOWN but has no member sheet, so it shows blank') + ' in the plan breakdown.');
     }
+    if (opts.breakdown) {
+      const withAdj = opts.breakdown.rows.filter(r => r.adj);
+      const compared = opts.breakdown.rows.filter(r => r.netSummary !== undefined);
+      if (withAdj.length) add('warn', `Adjustment entered for ${withAdj.length} plan${withAdj.length > 1 ? 's' : ''}`, withAdj.map(r => `${r.name}: ${r.netSummaryFrom} ${peso(r.netSummary)} − member sheets ${peso(r.memberNet)} = ${peso(r.adj)}`).join('; ') + '.');
+      else if (compared.length) add('pass', 'No adjustments needed', `${compared.length} plans: net on the summary sheet equals the premium counted from the member sheets.`);
+    }
     const order = { fail: 0, warn: 1, pass: 2 };
     checks.sort((a, b) => order[a.status] - order[b.status]);
     return { checks, plans, totals: { net: st && st.net, acct: st && st.acct, deposit: dep, netRemittance: sum.netRemittance } };
   }
 
-  const api = { readLife, readLppi, check, norm, planBreakdown, PLAN_ROWS };
+  const api = { readLife, readLppi, check, norm, planBreakdown, PLAN_ROWS, genderPlan, applyGender };
   if (typeof module !== 'undefined') module.exports = api; else root.RemitCheck = api;
 })(this);
 
@@ -642,10 +841,12 @@ $('run').addEventListener('click', async () => {
     const errs = [...((life && life.errors) || []), ...((lppi && lppi.errors) || [])];
     if (errs.length) { $('status').textContent = errs.join(' '); return; }
     const depTxt = $('deposit').value.replace(/[₱,\s]/g, '');
-    const breakdown = RemitCheck.planBreakdown(lifeWb, lppiWb, life);
+    const breakdown = RemitCheck.planBreakdown(lifeWb, lppiWb, life, lppi);
+    lastGender = RemitCheck.genderPlan([lifeWb && { key: 'life', label: files.life.name, wb: lifeWb }, lppiWb && { key: 'lppi', label: files.lppi.name, wb: lppiWb }].filter(Boolean));
     const opts = { breakdown }; if (depTxt) opts.deposit = parseFloat(depTxt);
     const res = RemitCheck.check(life, lppi, opts);
     render(res, breakdown, !!life, !!lppi);
+    renderGender(lastGender);
     $('status').textContent = '';
   } catch (e) {
     console.error(e); $('status').textContent = 'Could not read the files: ' + e.message;
@@ -694,7 +895,55 @@ function renderLppi(rows) {
     + body + tr('combined', 'COMBINED<br>TOTAL', comb) + tr('final', 'FINAL TOTAL', fin)
     + `<tr class="overall"><td class="lbl">OVERALL TOTAL</td><td colspan="2">${m2(overall)}</td><td colspan="5"></td></tr></tbody>`;
 }
-let lastBreakdown = null;
+let lastBreakdown = null, lastGender = null, corrected = {};
+function renderGender(g) {
+  $('gsec').classList.remove('hidden');
+  const n = g.changes.length, guessed = g.guessed.length, ref = n - guessed;
+  if (!g.members) { $('gsum').textContent = 'No member sheets with a Gender column were found.'; $('gfix').classList.add('hidden'); $('gdet').classList.add('hidden'); return; }
+  if (!n) { $('gsum').textContent = `All ${g.members.toLocaleString('en-PH')} members already have Male or Female as their gender.`; $('gfix').classList.add('hidden'); $('gdet').classList.add('hidden'); return; }
+  $('gsum').innerHTML = `${n.toLocaleString('en-PH')} of ${g.members.toLocaleString('en-PH')} gender cells will be set to <b>Male</b> or <b>Female</b>: `
+    + `${ref.toLocaleString('en-PH')} written as M/F changed to the full word` + (guessed ? `, and <b>${guessed}</b> blank or other values guessed from the member's first name` : '') + '. The corrected workbook downloads as a copy; your original file is not changed.';
+  $('gfix').classList.remove('hidden'); $('gfix').disabled = false; $('gfix').textContent = 'Standardize genders & download';
+  if (guessed) {
+    $('gdet').classList.remove('hidden'); $('gdet').open = false;
+    $('gdetSum').textContent = `Review the ${guessed} guessed gender${guessed > 1 ? 's' : ''}`;
+    $('gtab').innerHTML = '<thead><tr><th>Workbook</th><th>Sheet</th><th>Cell</th><th>Member</th><th>Was</th><th>Set to</th><th>How it was decided</th></tr></thead><tbody>'
+      + g.guessed.map(c => `<tr><td>${c.key === 'life' ? 'Life' : 'LPPI & SII'}</td><td>${esc(c.sheet)}</td><td>${c.addr}</td><td>${esc(c.name)}</td><td>${c.from ? esc(c.from) : '<i>blank</i>'}</td><td><b>${c.to}</b></td><td class="${/unsure/i.test(c.how) ? 'unsure' : ''}">${esc(c.how)}</td></tr>`).join('') + '</tbody>';
+  } else $('gdet').classList.add('hidden');
+}
+function download(bytes, name) {
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+const fixedName = n => /gender standardized/i.test(n) ? n : n.replace(/\.xls[xm]?$/i, '') + ' - gender standardized.xlsx';
+$('gfix').addEventListener('click', async () => {
+  const g = lastGender; if (!g || !g.changes.length) return;
+  if (typeof JSZip === 'undefined') { $('gsum').textContent = 'Could not load the file writer (JSZip). Check your internet connection and reload the page.'; return; }
+  const btn = $('gfix'); btn.disabled = true; btn.textContent = 'Writing the corrected file…';
+  corrected = {}; const names = [];
+  try {
+    for (const k of ['life', 'lppi']) {
+      const ch = g.changes.filter(c => c.key === k); if (!ch.length || !files[k]) continue;
+      const { bytes } = await RemitCheck.applyGender(JSZip, files[k].buf, ch);
+      const name = fixedName(files[k].name);
+      download(bytes, name); names.push(name);
+      corrected[k] = { name, buf: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), names: files[k].names };
+      await tick();
+    }
+    btn.textContent = 'Downloaded';
+    $('mTitle').textContent = names.length > 1 ? 'Corrected files downloaded' : 'Corrected file downloaded';
+    $('mText').innerHTML = 'Saved to your Downloads folder: ' + names.map(n => '<b>' + esc(n) + '</b>').join(' and ') + '. Run the checker again with the corrected file' + (names.length > 1 ? 's' : '') + '?';
+    $('modal').classList.remove('hidden'); $('mYes').focus();
+  } catch (e) { console.error(e); btn.disabled = false; btn.textContent = 'Standardize genders & download'; $('gsum').textContent = 'Could not write the corrected file: ' + e.message; }
+});
+$('mYes').addEventListener('click', () => {
+  $('modal').classList.add('hidden');
+  for (const k of Object.keys(corrected)) files[k] = corrected[k];
+  showFiles(); $('run').disabled = false; $('run').click();
+});
+$('mNo').addEventListener('click', () => $('modal').classList.add('hidden'));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('modal').classList.add('hidden'); });
 function renderBreakdown(b) {
   lastBreakdown = b;
   const analyst = esc($('analyst').value.trim()), branch = esc(b.branch);
@@ -732,7 +981,7 @@ $('clear').addEventListener('click', () => {
   files.life = null; files.lppi = null; bad.length = 0; showFiles();
   $('deposit').value = ''; $('status').textContent = '';
   $('out').classList.add('hidden'); $('checks').innerHTML = ''; $('plans').innerHTML = ''; $('lppiComp').innerHTML = '';
-  lastBreakdown = null;
+  lastBreakdown = null; lastGender = null; corrected = {}; $('gsec').classList.add('hidden');
   $('run').disabled = true; $('clear').disabled = true;
   window.scrollTo({ top: 0, behavior: 'smooth' });
 });
