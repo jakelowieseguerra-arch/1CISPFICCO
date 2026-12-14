@@ -247,7 +247,7 @@
   // ---------- Life report ----------
   function readLife(wb) {
     const res = { errors: [] };
-    const bws = sheetByName(wb, 'BREAKDOWN');
+    const bws = sheetByName(wb, 'BREAKDOWN') || sheetByName(wb, 'REMITTANCE SUMMARY');
     if (!bws) { res.errors.push('No BREAKDOWN sheet found in the Life report.'); return res; }
     const g = grid(bws);
     const plan = g.find(n => n === 'PLAN');
@@ -305,7 +305,8 @@
     if (mc) { const x = g.row(mc.r).find(y => y.c > mc.c); res.breakdownMonth = monthOf(x && x.v) || monthOf(mc.v); }
 
     // SUMMARY BREAKDOWN
-    const sws = sheetByName(wb, 'SUMMARY BREAKDOWN');
+    let sws = sheetByName(wb, 'SUMMARY BREAKDOWN');
+    if (!sws) { const alt = sheetByName(wb, 'SUMMARY'); if (alt && grid(alt).find(n => n === 'NOOFMEMBERS')) sws = alt; }
     if (sws) {
       const s = grid(sws);
       const pick = test => { const x = s.find(test); const y = x && s.rightNum(x.r, x.c); return y ? y.v : null; };
@@ -319,11 +320,10 @@
       res.summaryNets = {};
       const nm = s.find(n => n === 'NOOFMEMBERS');
       if (nm) {
-        const heads = s.row(nm.r).filter(x => typeof x.v === 'string' && !['NOOFMEMBERS', 'TOTAL', 'TYPEOFINSURANCE'].includes(norm(x.v)) && x.c > 1);
+        const heads = s.row(nm.r).filter(x => typeof x.v === 'string' && !['NOOFMEMBERS', 'TOTAL', 'TYPEOFINSURANCE', 'BRANCH', 'PLAN'].includes(norm(x.v)) && x.c > 1);
         const lastR = Math.max(...s.list.map(x => x.r));
         for (let r = nm.r + 1; r <= Math.min(lastR, nm.r + 10); r++) {
-          const a = s.at(r, 1);
-          if (a && /^GLCODE/.test(norm(a.v))) continue;
+          if (s.row(r).some(x => typeof x.v === 'string' && /^GLCODE/.test(norm(x.v)))) continue;
           const vals = heads.map(h => s.at(r, h.c)).filter(y => y && isNum(y.v));
           if (!vals.length) continue;
           for (const h of heads) { const y = s.at(r, h.c); if (y && isNum(y.v)) res.summaryNets[norm(h.v)] = (res.summaryNets[norm(h.v)] || 0) + y.v; }
@@ -410,10 +410,18 @@
 
   // ---------- Plan breakdown (Plan Summary layout), counted from member rows ----------
   const PLAN_ROWS = ['MSCF 150','MSCF 460','MSCF 250','MSCF 350','MSCF 800','MSCF TRINITY','MAF I','MAF II','KOOPAMILYA','RS/IS','LPPI PCL','LPPI GC','LPPI','LPPI FICA','SII','SII PREFERRED','SII INFRA','SII LAB','SIP','IBLISS','GYRT MB','GYRT EMPLOYEES','GYRT OFFICERS/VOLUNTEERS','ICARD'];
-  const LIFE_SHEET_RULES = [['MSCF 150', /^(PLAN|MSCF)(100|150)$/], ['MSCF 460', /^(PLAN|MSCF)(365|460)$/], ['MSCF 250', /FORTITUDE|^(PLAN|MSCF)250$/], ['MSCF 350', /FAITH|^(PLAN|MSCF)350$/], ['MSCF 800', /^(PLAN|MSCF)800$/], ['MSCF TRINITY', /TRINITY/], ['MAF I', /^MAF(1|I)$/], ['MAF II', /^MAF(2|II)$/], ['KOOPAMILYA', /^MBA/], ['RS/IS', /^RSIS/], ['LPPI PCL', /PTCASH|^LPPPCL/], ['SIP', /^SIP$/]];
-  const LPPI_SHEET_RULES = [['LPPI GC', /^LPPGC/], ['LPPI', /^LPP(?!GC)/], ['SII PREFERRED', /PREFERRED/], ['SII LAB', /LAB/], ['SII INFRA', /INFRA/], ['SII', /^SII/]];
-  const BREAKDOWN_OF = { 'MSCF 150': ['MSCF100', 'MSCF150'], 'MSCF 460': ['MSCF365', 'MSCF460'], 'MSCF 250': ['FORTITUDE', 'MSCF250'], 'MSCF 350': ['FAITH', 'MSCF350'], 'MSCF 800': ['MSCF800'], 'MSCF TRINITY': ['TRINITY', 'MSCFTRINITY'], 'MAF I': ['MAF1', 'MAFI'], 'MAF II': ['MAF2', 'MAFII'], 'KOOPAMILYA': ['KOOPAMILYAMBA', 'KOOPAMILYA', 'MBAUPGRADE', 'MBAUPGRADED'], 'LPPI PCL': ['LPPPCL'], 'LPPI GC': ['LPPGC'], 'LPPI': ['LPP'], 'SII': ['SPP', 'SII'], 'SII PREFERRED': ['SPPPREFERRED', 'SIIPREFERRED'], 'SII INFRA': ['SPPINFRAFUND', 'SIIINFRA'], 'SII LAB': ['SPPCOOPLAB', 'SIILAB'], 'SIP': ['SIP', 'STUDENTINSURANCEPLAN'] };
-  const SB_OF = { 'MSCF 150': ['MSCF100', 'MSCF150'], 'MSCF 460': ['MSCF365', 'MSCF460'], 'MSCF 250': ['MSCF250', 'FORTITUDE', 'FORTITUDE250'], 'MSCF 350': ['MSCF350', 'FAITH', 'FAITH350'], 'MSCF 800': ['MSCF800'], 'MSCF TRINITY': ['TRINITY', 'MSCFTRINITY'], 'MAF I': ['MAFI', 'MAF1'], 'MAF II': ['MAFII', 'MAF2'], 'KOOPAMILYA': ['KOOPAMILYA', 'KOOPAMILYAMBA', 'MBAUPGRADE', 'MBAUPGRADED', 'MBAUPGARDED'], 'RS/IS': ['RSIS'], 'LPPI PCL': ['LPPPCL'], 'LPPI GC': ['LPPGC'], 'LPPI': ['LPPCISP', 'LPP'], 'SII': ['SII', 'SPP'], 'SII PREFERRED': ['SIIPREFERRED', 'SPPPREFERRED'], 'SII INFRA': ['SIIINFRA', 'SPPINFRA', 'SPPINFRAFUND'], 'SII LAB': ['SIILAB', 'SPPCOOPLAB'], 'SIP': ['SIP'] };
+  // member sheet name -> plan row (first match wins; Life plans are checked before LPP/SII)
+  const LIFE_SHEET_RULES = [['MSCF 150', /^(PLAN|MSCF|MCSF)(100|150)$/], ['MSCF 460', /^(PLAN|MSCF|MCSF)(365|460)$/], ['MSCF 250', /FORTITUDE|^(PLAN|MSCF|MCSF|FUNERAL)250$/], ['MSCF 350', /FAITH|^(PLAN|MSCF|MCSF)350$/], ['MSCF 800', /^(MSCF|MCSF)?(PLAN|MSCF|MCSF|FUNERAL)800$/], ['MSCF TRINITY', /TRINITY/], ['MAF I', /^MAF(1|I)$/], ['MAF II', /^MAF(2|II)$/], ['KOOPAMILYA', /^MBA/], ['RS/IS', /^RSIS/], ['LPPI PCL', /PTCASH|^LPPPCL/], ['SIP', /^SIP$/]];
+  const LPPI_SHEET_RULES = [['LPPI GC', /^LPP(GC|GGCL)/], ['LPPI', /^LPP(?!GC|GGCL|PCL|PTCASH)/], ['SII PREFERRED', /PREF/], ['SII LAB', /LAB/], ['SII INFRA', /INFRA|INFA/], ['SII', /^(SII|SPP)/]];
+  const ALL_SHEET_RULES = LIFE_SHEET_RULES.concat(LPPI_SHEET_RULES);
+  // plan labels on BREAKDOWN / REMITTANCE SUMMARY and SUMMARY BREAKDOWN / SUMMARY (normalised) -> plan row
+  const PLAN_LABEL_RE = {
+    'MSCF 150': /^(MSCF|MCSF|PLAN)(100|150)$/, 'MSCF 460': /^(MSCF|MCSF|PLAN)(365|460)$/, 'MSCF 250': /^(MSCF|MCSF|PLAN|FUNERAL)250$|^FORTITUDE/,
+    'MSCF 350': /^(MSCF|MCSF|PLAN)350$|^FAITH/, 'MSCF 800': /^(MSCF|MCSF|PLAN|FUNERAL)800$/, 'MSCF TRINITY': /TRINITY/,
+    'MAF I': /^MAF(1|I)$/, 'MAF II': /^MAF(2|II)$/, 'KOOPAMILYA': /^KOOPAMILYA|^MBAUP?GRA|^MBAUPGARDED/, 'RS/IS': /^RSIS|^RSINSURANCE/,
+    'LPPI PCL': /^LPPPCL/, 'LPPI GC': /^LPP(GC|GGCL)/, 'LPPI': /^LPP(CISP)?$|^LPP(NEW|RENEW|RENEWAL)$/,
+    'SII': /^(SII|SPP)(REG|REGULAR)?$/, 'SII PREFERRED': /^(SII|SPP)PREF/, 'SII INFRA': /^(SII|SPP)INFRA/, 'SII LAB': /^(SII|SPP)(COOP)?LAB/, 'SIP': /^SIP$|^STUDENTINSURANCE/
+  };
   const LPPI_SUMMARY_OF = { 'LPPI GC': 'LPPGC', 'LPPI': 'LPP', 'SII': 'SIIREGULAR', 'SII PREFERRED': 'SIIPREFERRED', 'SII INFRA': 'SIIINFRA', 'SII LAB': 'SIILAB' };
   const ruleFor = (rules, sheet) => { const n = norm(sheet); const hit = rules.find(([, re]) => re.test(n)); return hit ? hit[0] : null; };
 
@@ -476,7 +484,7 @@
         if (m.missing.length) missing.push({ plan, sheet, cells: m.missing, premium: m.missingP });
       }
     };
-    take(lifeWb, LIFE_SHEET_RULES); take(lppiWb, LPPI_SHEET_RULES);
+    take(lifeWb, ALL_SHEET_RULES); if (lppiWb !== lifeWb) take(lppiWb, ALL_SHEET_RULES);
     const rows = [];
     for (const name of PLAN_ROWS) {
       let src = null, from = '';
@@ -492,8 +500,8 @@
       r.renewal = name === 'LPPI FICA' ? 0 : r.mN + r.fN - r.new - r.reinst;
       r.SA = r.mSA + r.fSA; r.P = r.mP + r.fP;
       r.cmpP = r.P + (src && src.fica ? src.fica : 0); // BREAKDOWN's LPP net is LPPI + FICA
-      if (life && life.plans && BREAKDOWN_OF[name]) {
-        const bp = life.plans.filter(p => BREAKDOWN_OF[name].includes(norm(p.name)));
+      if (life && life.plans && PLAN_LABEL_RE[name]) {
+        const bp = life.plans.filter(p => PLAN_LABEL_RE[name].test(norm(p.name)));
         if (bp.length) { r.breakdownNet = bp.reduce((a, p) => a + p.net, 0); r.matches = eq(r.cmpP, r.breakdownNet, 0.05); }
       }
       r.missingP = missing.filter(x => x.plan === name).reduce((a, x) => a + x.premium, 0);
@@ -503,8 +511,8 @@
         let net, netFrom;
         const lk = LPPI_SUMMARY_OF[name];
         if (lk && lppiRes && lppiRes.products && lppiRes.products[lk]) { net = lppiRes.products[lk].premium; netFrom = 'LPPI & SII Summary'; }
-        else if (life && life.summaryNets && SB_OF[name]) {
-          const keys = SB_OF[name].filter(k => life.summaryNets[k] !== undefined);
+        else if (life && life.summaryNets && PLAN_LABEL_RE[name]) {
+          const keys = Object.keys(life.summaryNets).filter(k => PLAN_LABEL_RE[name].test(k));
           if (keys.length) { net = keys.reduce((a, k) => a + life.summaryNets[k], 0); netFrom = 'SUMMARY BREAKDOWN'; }
         }
         if (net !== undefined) {
@@ -792,7 +800,7 @@ const KIND = { life: '1CISP Life Report', lppi: 'LPPI & SII Report' };
 const bad = [];
 function kindOf(names) {
   const n = names.map(s => RemitCheck.norm(s));
-  if (n.includes('BREAKDOWN')) return 'life';
+  if (n.includes('BREAKDOWN') || n.includes('REMITTANCESUMMARY')) return 'life';
   if (n.includes('SUMMARY') && n.some(s => /^(LPP|SII)/.test(s))) return 'lppi';
   return null;
 }
@@ -802,13 +810,13 @@ async function addFiles(list) {
       const buf = await f.arrayBuffer();
       const names = XLSX.read(buf, { bookSheets: true }).SheetNames;
       const k = kindOf(names);
-      if (k) files[k] = { name: f.name, buf, names }; else bad.push(f.name);
+      if (k) files[k] = { name: f.name, buf, names, combined: k === 'life' && names.some(s => /^(LPP(?!PCL|PTCASH)|SII|SPP)/.test(RemitCheck.norm(s))) }; else bad.push(f.name);
     } catch (e) { bad.push(f.name); }
   }
   showFiles();
 }
 function showFiles() {
-  const rows = ['life', 'lppi'].filter(k => files[k]).map(k => `<li><span class="kind">${KIND[k]}</span>${esc(files[k].name)}</li>`)
+  const rows = ['life', 'lppi'].filter(k => files[k]).map(k => `<li><span class="kind">${k === 'life' && files.life.combined ? 'Life + LPPI & SII report' : KIND[k]}</span>${esc(files[k].name)}</li>`)
     .concat(bad.map(n => `<li class="bad"><span class="kind">Not recognised</span>${esc(n)}</li>`));
   $('flist').innerHTML = rows.join('');
   $('drop').classList.toggle('loaded', !!(files.life || files.lppi));
@@ -845,7 +853,7 @@ $('run').addEventListener('click', async () => {
     lastGender = RemitCheck.genderPlan([lifeWb && { key: 'life', label: files.life.name, wb: lifeWb }, lppiWb && { key: 'lppi', label: files.lppi.name, wb: lppiWb }].filter(Boolean));
     const opts = { breakdown }; if (depTxt) opts.deposit = parseFloat(depTxt);
     const res = RemitCheck.check(life, lppi, opts);
-    render(res, breakdown, !!life, !!lppi);
+    render(res, breakdown, !!life, !!lppi || !!(files.life && files.life.combined));
     renderGender(lastGender);
     $('status').textContent = '';
   } catch (e) {
