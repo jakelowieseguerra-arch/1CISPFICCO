@@ -12,6 +12,13 @@ Live site: https://jakelowieseguerra-arch.github.io/1CISPFICCO/
 
 Newest first. Dates are Manila time. **Open this version** shows the page exactly as it was after that revision (via the free raw.githack viewer — click **Open the page** on its "One more step" screen); **See the changes** shows what was edited on GitHub.
 
+### 2026-12-14 — Remittance Checker, revision 17
+[Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/83e84b4d50536b0e5142aa113ff34b706e7c9a7c/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/83e84b4d50536b0e5142aa113ff34b706e7c9a7c)
+
+- **LPPI GC sheets named "LPPI GC"** are counted under LPPI GC. Before, the extra "I" made them match LPPI, so LPPI GC was blank and LPPI too high. "LPPI PCL" spellings are recognised the same way.
+- **Hidden sheets:** only hidden **member** sheets are skipped. Hidden summary sheets — BREAKDOWN, SUMMARY BREAKDOWN, Summary, REMITTANCE SUMMARY, DEPOSIT SLIP, Plan Summary — are still read, and the file list says which hidden sheets were skipped and which were still read.
+- The breakdown sheet is the one that actually has the PLAN table (BREAKDOWN, BREAKDOWN1…, or REMITTANCE SUMMARY), visible ones first. Kalilangan's visible BREAKDOWN1 is almost empty, so its hidden BREAKDOWN is used.
+
 ### 2026-12-14 — Remittance Checker, revision 16
 [Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/4ae9ad575912d533534a791fe1e7db84c27f4e21/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/4ae9ad575912d533534a791fe1e7db84c27f4e21)
 
