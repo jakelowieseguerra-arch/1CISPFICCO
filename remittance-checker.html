@@ -46,12 +46,6 @@
   table.gtab{border:0;border-radius:0;font-size:13px}
   .gtab th,.gtab td{text-align:left;white-space:nowrap}
   .gtab td.unsure{color:var(--warn);font-weight:600}
-  .modal{position:fixed;inset:0;background:rgba(10,20,35,.55);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
-  .modal.hidden{display:none}
-  .mbox{background:var(--card);color:var(--ink);border-radius:12px;max-width:520px;width:100%;padding:22px 24px;box-shadow:0 12px 40px rgba(0,0,0,.3);border-top:5px solid #1e4fa0}
-  .mbox h3{margin:0 0 8px;color:var(--brand)}
-  .mbox p{margin:0 0 16px;font-size:14px;color:var(--muted);word-break:break-word}
-  .mbtns{display:flex;gap:10px;flex-wrap:wrap}
   .row2{margin:-6px 0 14px}
   .privacy{font-size:13px;color:var(--muted);margin:0}
   #status{margin:12px 0;color:var(--muted)}
@@ -182,13 +176,6 @@
     </div>
   </section>
 </main>
-<div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="mTitle">
-  <div class="mbox">
-    <h3 id="mTitle">Corrected file downloaded</h3>
-    <p id="mText"></p>
-    <div class="mbtns"><button id="mYes" type="button">Yes, run the checker again</button><button id="mNo" type="button" class="ghost">No, keep these results</button></div>
-  </div>
-</div>
 
 <footer class="note">The checker finds totals by their labels (PLAN, NET PREMIUM, SUBTOTAL, TOTAL PREMIUM, Net Remittance), so rows can move from month to month.</footer>
 
@@ -815,6 +802,11 @@
       if (withAdj.length) add('warn', `Adjustment entered for ${withAdj.length} plan${withAdj.length > 1 ? 's' : ''}`, withAdj.map(r => `${r.name}: ${r.netSummaryFrom} ${peso(r.netSummary)} − member sheets ${peso(r.memberNet)} = ${peso(r.adj)}`).join('; ') + '.');
       else if (compared.length) add('pass', 'No adjustments needed', `${compared.length} plans: net on the summary sheet equals the premium counted from the member sheets.`);
     }
+    if (opts.gender && opts.gender.changes.length) {
+      const g = opts.gender, gu = g.guessed.length, unsure = g.guessed.filter(c => /unsure/i.test(c.how)).length;
+      if (gu) add('warn', `${gu} gender${gu > 1 ? 's were' : ' was'} filled in from first names`, `Genders were standardized before computing: ${g.changes.length - gu} M/F written in full and ${gu} blank or other value${gu > 1 ? 's' : ''} guessed from the member's first name` + (unsure ? ` (${unsure} unsure)` : '') + '. Open "Review the guessed genders" under Gender standardization to check them.');
+      else add('pass', 'Genders standardized', `${g.changes.length} M/F values were written as Male/Female before computing.`);
+    }
     const order = { fail: 0, warn: 1, pass: 2 };
     checks.sort((a, b) => order[a.status] - order[b.status]);
     return { checks, plans, totals: { net: st && st.net, acct: st && st.acct, deposit: dep, netRemittance: sum.netRemittance } };
@@ -892,9 +884,17 @@ $('run').addEventListener('click', async () => {
     const errs = [...((life && life.errors) || []), ...((lppi && lppi.errors) || [])];
     if (errs.length) { $('status').textContent = errs.join(' '); return; }
     const depTxt = $('deposit').value.replace(/[₱,\s]/g, '');
-    const breakdown = RemitCheck.planBreakdown(lifeWb, lppiWb, life, lppi);
+    // standardize genders first (in memory only), then compute everything from the corrected values
+    $('status').textContent = 'Standardizing genders…'; await tick();
     lastGender = RemitCheck.genderPlan([lifeWb && { key: 'life', label: files.life.name, wb: lifeWb }, lppiWb && { key: 'lppi', label: files.lppi.name, wb: lppiWb }].filter(Boolean));
-    const opts = { breakdown }; if (depTxt) opts.deposit = parseFloat(depTxt);
+    for (const c of lastGender.changes) {
+      const ws = (c.key === 'life' ? lifeWb : lppiWb).Sheets[c.sheet];
+      if (ws) ws[c.addr] = Object.assign({}, ws[c.addr] && ws[c.addr].s !== undefined ? { s: ws[c.addr].s } : {}, { t: 's', v: c.to, w: c.to });
+    }
+    if (lppiWb && lastGender.changes.length) lppi = RemitCheck.readLppi(lppiWb);
+    $('status').textContent = 'Computing…'; await tick();
+    const breakdown = RemitCheck.planBreakdown(lifeWb, lppiWb, life, lppi);
+    const opts = { breakdown, gender: lastGender }; if (depTxt) opts.deposit = parseFloat(depTxt);
     const res = RemitCheck.check(life, lppi, opts);
     render(res, breakdown, !!life, !!lppi || !!(files.life && files.life.combined));
     renderGender(lastGender);
@@ -946,15 +946,15 @@ function renderLppi(rows) {
     + body + tr('combined', 'COMBINED<br>TOTAL', comb) + tr('final', 'FINAL TOTAL', fin)
     + `<tr class="overall"><td class="lbl">OVERALL TOTAL</td><td colspan="2">${m2(overall)}</td><td colspan="5"></td></tr></tbody>`;
 }
-let lastBreakdown = null, lastGender = null, corrected = {};
+let lastBreakdown = null, lastGender = null;
 function renderGender(g) {
   $('gsec').classList.remove('hidden');
   const n = g.changes.length, guessed = g.guessed.length, ref = n - guessed;
   if (!g.members) { $('gsum').textContent = 'No member sheets with a Gender column were found.'; $('gfix').classList.add('hidden'); $('gdet').classList.add('hidden'); return; }
   if (!n) { $('gsum').textContent = `All ${g.members.toLocaleString('en-PH')} members already have Male or Female as their gender.`; $('gfix').classList.add('hidden'); $('gdet').classList.add('hidden'); return; }
-  $('gsum').innerHTML = `${n.toLocaleString('en-PH')} of ${g.members.toLocaleString('en-PH')} gender cells will be set to <b>Male</b> or <b>Female</b>: `
-    + `${ref.toLocaleString('en-PH')} written as M/F changed to the full word` + (guessed ? `, and <b>${guessed}</b> blank or other values guessed from the member's first name` : '') + '. The corrected workbook downloads as a copy; your original file is not changed.';
-  $('gfix').classList.remove('hidden'); $('gfix').disabled = false; $('gfix').textContent = 'Standardize genders & download';
+  $('gsum').innerHTML = `Standardized automatically: ${n.toLocaleString('en-PH')} of ${g.members.toLocaleString('en-PH')} gender cells set to <b>Male</b> or <b>Female</b> — `
+    + `${ref.toLocaleString('en-PH')} written as M/F changed to the full word` + (guessed ? `, and <b>${guessed}</b> blank or other values guessed from the member's first name` : '') + '. All results on this page use the corrected genders. Your file is not changed; download a corrected copy only if you need one.';
+  $('gfix').classList.remove('hidden'); $('gfix').disabled = false; $('gfix').textContent = 'Download corrected file';
   if (guessed) {
     $('gdet').classList.remove('hidden'); $('gdet').open = false;
     $('gdetSum').textContent = `Review the ${guessed} guessed gender${guessed > 1 ? 's' : ''}`;
@@ -972,29 +972,15 @@ $('gfix').addEventListener('click', async () => {
   const g = lastGender; if (!g || !g.changes.length) return;
   if (typeof JSZip === 'undefined') { $('gsum').textContent = 'Could not load the file writer (JSZip). Check your internet connection and reload the page.'; return; }
   const btn = $('gfix'); btn.disabled = true; btn.textContent = 'Writing the corrected file…';
-  corrected = {}; const names = [];
   try {
     for (const k of ['life', 'lppi']) {
       const ch = g.changes.filter(c => c.key === k); if (!ch.length || !files[k]) continue;
       const { bytes } = await RemitCheck.applyGender(JSZip, files[k].buf, ch);
-      const name = fixedName(files[k].name);
-      download(bytes, name); names.push(name);
-      corrected[k] = { name, buf: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), names: files[k].names, hidden: files[k].hidden, combined: files[k].combined };
-      await tick();
+      download(bytes, fixedName(files[k].name)); await tick();
     }
-    btn.textContent = 'Downloaded';
-    $('mTitle').textContent = names.length > 1 ? 'Corrected files downloaded' : 'Corrected file downloaded';
-    $('mText').innerHTML = 'Saved to your Downloads folder: ' + names.map(n => '<b>' + esc(n) + '</b>').join(' and ') + '. Run the checker again with the corrected file' + (names.length > 1 ? 's' : '') + '?';
-    $('modal').classList.remove('hidden'); $('mYes').focus();
-  } catch (e) { console.error(e); btn.disabled = false; btn.textContent = 'Standardize genders & download'; $('gsum').textContent = 'Could not write the corrected file: ' + e.message; }
+    btn.textContent = 'Downloaded'; setTimeout(() => { btn.textContent = 'Download corrected file'; btn.disabled = false; }, 2500);
+  } catch (e) { console.error(e); btn.disabled = false; btn.textContent = 'Download corrected file'; $('gsum').textContent = 'Could not write the corrected file: ' + e.message; }
 });
-$('mYes').addEventListener('click', () => {
-  $('modal').classList.add('hidden');
-  for (const k of Object.keys(corrected)) files[k] = corrected[k];
-  showFiles(); $('run').disabled = false; $('run').click();
-});
-$('mNo').addEventListener('click', () => $('modal').classList.add('hidden'));
-document.addEventListener('keydown', e => { if (e.key === 'Escape') $('modal').classList.add('hidden'); });
 function renderBreakdown(b) {
   lastBreakdown = b;
   const analyst = esc($('analyst').value.trim()), branch = esc(b.branch);
@@ -1032,7 +1018,7 @@ $('clear').addEventListener('click', () => {
   files.life = null; files.lppi = null; bad.length = 0; showFiles();
   $('deposit').value = ''; $('status').textContent = '';
   $('out').classList.add('hidden'); $('checks').innerHTML = ''; $('plans').innerHTML = ''; $('lppiComp').innerHTML = '';
-  lastBreakdown = null; lastGender = null; corrected = {}; $('gsec').classList.add('hidden');
+  lastBreakdown = null; lastGender = null; $('gsec').classList.add('hidden');
   $('run').disabled = true; $('clear').disabled = true;
   window.scrollTo({ top: 0, behavior: 'smooth' });
 });
