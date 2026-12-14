@@ -12,6 +12,11 @@ Live site: https://jakelowieseguerra-arch.github.io/1CISPFICCO/
 
 Newest first. Dates are Manila time. **Open this version** shows the page exactly as it was after that revision (via the free raw.githack viewer — click **Open the page** on its "One more step" screen); **See the changes** shows what was edited on GitHub.
 
+### 2026-12-14 — Remittance Checker, revision 14
+[Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/30b676c989786ef9eb52338c232da4480933a5ae/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/30b676c989786ef9eb52338c232da4480933a5ae)
+
+- Plan sheets named **MSCF 150**, **MSCF 460**, **MSCF 250**, **MSCF 350** and **MSCF 800** are now recognised (as well as the older PLAN 100/150, PLAN 365/460, FORTITUDE, FAITH and PLAN 800 names). Langihan's report uses the MSCF names, so its MSCF 150 and MSCF 460 rows were blank before.
+
 ### 2026-12-14 — Remittance Checker, revision 13
 [Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/6ebb7bbe40e9d24a46fc4fce94511857adf72720/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/6ebb7bbe40e9d24a46fc4fce94511857adf72720)
 
