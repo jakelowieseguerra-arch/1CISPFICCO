@@ -29,6 +29,7 @@
   .flist .kind{flex:none;font-size:11px;font-weight:700;text-transform:uppercase;padding:2px 8px;border-radius:4px;background:var(--passbg);color:var(--pass)}
   .flist li.bad .kind{background:var(--failbg);color:var(--fail)}
   .flist li.bad{color:var(--fail)}
+  .flist .hid{display:block;font-weight:400;font-size:12.5px;color:var(--muted)}
   .drop input{display:none}
   .row{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin:16px 0}
   label.dep{display:flex;flex-direction:column;font-size:14px;color:var(--muted)}
@@ -548,6 +549,18 @@
   }
 
 
+  // ---------- Hidden sheets ----------
+  // Names of hidden and very hidden sheets, read from xl/workbook.xml (<sheet name="…" state="hidden|veryHidden">).
+  function hiddenSheets(workbookXml) {
+    const unesc = t => t.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+    const out = [];
+    for (const m of String(workbookXml || '').matchAll(/<(?:\w+:)?sheet\b[^>]*>/g)) {
+      const st = /\bstate="([^"]*)"/.exec(m[0]), nm = /\bname="([^"]*)"/.exec(m[0]);
+      if (nm && st && /hidden/i.test(st[1])) out.push(unesc(nm[1]));
+    }
+    return out;
+  }
+
   // ---------- Gender standardization ----------
   const F_NAMES = new Set(('MARIA MARY MA ANNA ANA ANN ANNE ROSE ROSA ROSARIO ROSALIE ROSALINDA ROSEMARIE ROSEMARY ELIZABETH ELENA ELLEN EMMA GRACE JOY JOCELYN JENNIFER JENNY JANE JANET JANICE JASMIN JASMINE LIZA LISA LORNA LORENA LUZ LUZVIMINDA LILIBETH LEONORA LETICIA LINDA MARILOU MARILYN MARIBEL MARICEL MARICAR MARISSA MARITES MARLENE MERLY MERLYN MILA MYRNA NORMA NENITA NIDA NORA PERLA PRECIOUS PRISCILLA RACHEL REBECCA REGINA RHEA RICA ROWENA RUBY RUTH SALVACION SARAH SARA SHEILA SHIRLEY SONIA SUSAN SUSANA TERESITA TERESA THELMA VILMA VIRGINIA VIVIAN WILMA YOLANDA ZENAIDA AILEEN AIDA ALMA AMELIA ANGELA ANGELICA ANALYN ARLENE BEATRIZ BELEN BERNADETTE CARMEN CAROLINA CATHERINE CECILIA CHARITO CHERRY CHRISTINE CRISTINA KRISTINE CORAZON DAISY DIANA DOLORES EDNA EMILY ERLINDA ESTRELLA EVELYN FE FELICIDAD FLORDELIZA FLORENCE GEMMA GINA GLORIA HAZEL HELEN IMELDA IRENE ISABEL JESSICA JOSEPHINE JUDY JULIE JULIETA KAREN KATHERINE LAARNI LEAH LEA LIEZEL LORELIE LOURDES MAGDALENA MARGARITA MARJORIE MELODY MICHELLE MIRASOL NANCY NATIVIDAD NOEMI OFELIA PAZ PILAR REMEDIOS RICHELLE ROCHELLE SOLEDAD SYLVIA TESS TRINIDAD VERONICA VICTORIA ANNABELLE APRIL MAY CHARLENE CHARMAINE CHERYL CLARISSA DIVINA DONNA EDITHA ELSA ESPERANZA EUNICE FATIMA FLORA GENEVIEVE HERMINIA JOAN JOANNA JOVELYN JUVY KIMBERLY LANIE LEONILA LIGAYA LOLITA LYDIA MARIEL MARIETTA MARIVIC MELANIE MERCEDES MINDA NELIA NINA ROSITA ROSALINA SHARON VENUS VIRGIE ZENY ADELAIDA ADORACION AMALIA ANITA AURORA CONCEPCION CONCHITA CORA DELIA EMELITA ESTELA EULALIA FELISA GERALDINE HONEYLYN JOSEFA JOSEFINA LUCIA LUCILA MARCELA NATALIE NELLY PACITA PURITA SALOME VIOLETA MAE MARIE MARIAN MARIANNE MAILYN MARY JOY JOYCE KATE KATRINA KRISTINA LOVELY MARGIE MARIFE MARILYN MAUREEN MERLINDA NERISSA NORIE PAMELA RAQUEL ROSALYN SHEENA SHERYL STEPHANIE TINA VANESSA WENDY YVONNE ZENAIDA ELVIRA ERMA ESTER ESTHER EVA GERLIE GLENDA GRETCHEN HAIDEE IVY JANETTE JEAN JOANNE JONALYN JUANITA JULIET LAILA LALAINE LEILANI LIEZL LIZ LOVELLA LUISA MADELYN MARICRIS MARLYN MELBA MILAGROS MIRIAM MONICA NOVA PATRICIA REYNALYN RIZA ROCHELLE ROSELYN RUFINA SHAIRA TRISHA ANGEL? ').replace(/\?/g, '').split(/\s+/).filter(Boolean));
   const M_NAMES = new Set(('JOSE JUAN JOHN JOHNNY JOSEPH JESUS JOEL JONATHAN JOSHUA MARK MARCO MARIO MANUEL MICHAEL MIGUEL ANTONIO ANDRES ANGELO ARNEL ARNOLD ALBERTO ALFREDO ALEXANDER ALEX ALLAN ALVIN ARMANDO ARTURO BENJAMIN BERNARD BIENVENIDO BONIFACIO CARLOS CARLO CESAR CHRISTOPHER DANIEL DANILO DANTE DARWIN DAVID DENNIS DIOSDADO DOMINADOR EDGAR EDUARDO EDWIN EFREN ELMER EMMANUEL ERNESTO ERWIN FELIX FERDINAND FERNANDO FLORENCIO FRANCISCO FREDDIE GABRIEL GERARDO GILBERT GREGORIO HENRY HERMINIO ISIDRO JAIME JAMES JASON JEFFREY JERRY JIMMY JOEY JOVEN JULIUS JUNIOR KENNETH LARRY LEO LEONARDO LORENZO LUIS MARCELINO MARVIN MAXIMO MELCHOR NESTOR NICANOR NOEL OSCAR PABLO PATRICK PAUL PEDRO PETER RAFAEL RAMON RANDY RAUL RAYMOND REYNALDO RICARDO RICHARD ROBERT ROBERTO RODEL RODOLFO RODRIGO ROGELIO ROLANDO ROMEO RONALD RONNIE ROY RUBEN SALVADOR SAMUEL SANTIAGO SERGIO TEODORO TOMAS VICENTE VICTOR VIRGILIO WILFREDO WILLIAM WILSON ZALDY ANTHONY ARCHIE BRIAN CHARLIE CLARENCE CRISANTO DOMINGO EUGENE FELIPE GENARO GLENN HAROLD IGNACIO JERWIN JOMAR LEONIDES LITO MARLON NELSON ORLANDO PRIMO RENATO REX RICKY ROMMEL RUEL SIMEON TEOFILO VALENTIN WARREN ALDRIN ALBERT ARVIN BRYAN CHRISTIAN CRISTOPHER DARYL DINDO EDMUND EDISON ELPIDIO EMILIO ERIC ESTEBAN FAUSTINO FRANCIS GERRY GILBERTO HONORIO JERICHO JOVITO JUNREY KEVIN LEONCIO LEOPOLDO LUCIO MAMERTO MARIANO NARCISO NORBERTO PRUDENCIO REGINO ROLLY SATURNINO SEVERINO TEODULO TIRSO VENANCIO WENDELL WINSTON JOHNREY JAYSON JERSON JOMER JUNJUN REYMOND REYNANTE RODERICK RONNEL RUSSEL VINCENT ALJON ARJAY CEDRIC DEXTER DONDON EDGARDO ELIAS FRANKLIN GARRY GODOFREDO HERMOGENES JUANITO JULIAN LAURENCE LEONEL LOUIE MARIANITO NICOLAS NOLI OLIVER PERFECTO RAMIL RENE REY REYNALD RICO ROEL RONEL SANTOS TEODORICO VIRGILIO WALTER WILMER').split(/\s+/).filter(Boolean));
@@ -797,7 +810,7 @@
     return { checks, plans, totals: { net: st && st.net, acct: st && st.acct, deposit: dep, netRemittance: sum.netRemittance } };
   }
 
-  const api = { readLife, readLppi, check, norm, planBreakdown, PLAN_ROWS, genderPlan, applyGender };
+  const api = { readLife, readLppi, check, norm, planBreakdown, PLAN_ROWS, genderPlan, applyGender, hiddenSheets };
   if (typeof module !== 'undefined') module.exports = api; else root.RemitCheck = api;
 })(this);
 
@@ -822,13 +835,15 @@ async function addFiles(list) {
       const buf = await f.arrayBuffer();
       const names = XLSX.read(buf, { bookSheets: true }).SheetNames;
       const k = kindOf(names);
-      if (k) files[k] = { name: f.name, buf, names, combined: k === 'life' && names.some(s => /^(LPP(?!PCL|PTCASH)|SII|SPP)/.test(RemitCheck.norm(s))) }; else bad.push(f.name);
+      let hidden = [];
+      try { if (typeof JSZip !== 'undefined') { const z = await JSZip.loadAsync(buf); const wx = z.file('xl/workbook.xml'); if (wx) hidden = RemitCheck.hiddenSheets(await wx.async('string')); } } catch (e) { hidden = []; }
+      if (k) files[k] = { name: f.name, buf, names, hidden, combined: k === 'life' && names.some(s => /^(LPP(?!PCL|PTCASH)|SII|SPP)/.test(RemitCheck.norm(s))) }; else bad.push(f.name);
     } catch (e) { bad.push(f.name); }
   }
   showFiles();
 }
 function showFiles() {
-  const rows = ['life', 'lppi'].filter(k => files[k]).map(k => `<li><span class="kind">${k === 'life' && files.life.combined ? 'Life + LPPI & SII report' : KIND[k]}</span>${esc(files[k].name)}</li>`)
+  const rows = ['life', 'lppi'].filter(k => files[k]).map(k => `<li><span class="kind">${k === 'life' && files.life.combined ? 'Life + LPPI & SII report' : KIND[k]}</span><span>${esc(files[k].name)}${(files[k].hidden || []).length ? `<span class="hid" title="${esc(files[k].hidden.join(', '))}">${files[k].hidden.length} hidden sheet${files[k].hidden.length > 1 ? 's' : ''} skipped: ${esc(files[k].hidden.join(', '))}</span>` : ''}</span></li>`)
     .concat(bad.map(n => `<li class="bad"><span class="kind">Not recognised</span>${esc(n)}</li>`));
   $('flist').innerHTML = rows.join('');
   $('drop').classList.toggle('loaded', !!(files.life || files.lppi));
@@ -843,7 +858,7 @@ function showFiles() {
   box.addEventListener('drop', e => { e.preventDefault(); box.classList.remove('over'); bad.length = 0; addFiles([...e.dataTransfer.files]); });
 })();
 
-function readBook(f, pick) { return XLSX.read(f.buf, { cellDates: true, sheets: f.names.filter(pick) }); }
+function readBook(f, pick) { const hid = new Set(f.hidden || []); return XLSX.read(f.buf, { cellDates: true, sheets: f.names.filter(n => !hid.has(n) && pick(n)) }); }
 const tick = () => new Promise(r => setTimeout(r, 30));
 
 $('run').addEventListener('click', async () => {
@@ -948,7 +963,7 @@ $('gfix').addEventListener('click', async () => {
       const { bytes } = await RemitCheck.applyGender(JSZip, files[k].buf, ch);
       const name = fixedName(files[k].name);
       download(bytes, name); names.push(name);
-      corrected[k] = { name, buf: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), names: files[k].names };
+      corrected[k] = { name, buf: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), names: files[k].names, hidden: files[k].hidden, combined: files[k].combined };
       await tick();
     }
     btn.textContent = 'Downloaded';
