@@ -12,6 +12,13 @@ Live site: https://jakelowieseguerra-arch.github.io/1CISPFICCO/
 
 Newest first. Dates are Manila time. **Open this version** shows the page exactly as it was after that revision (via the free raw.githack viewer — click **Open the page** on its "One more step" screen); **See the changes** shows what was edited on GitHub.
 
+### 2026-12-14 — Remittance Checker, revision 18
+[Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/3526b2487bd09e83bf20496a768287abc5fe316c/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/3526b2487bd09e83bf20496a768287abc5fe316c)
+
+- **Gender standardization is part of Check remittance.** One click reads the workbooks, sets every member's gender to Male or Female (M/F written in full; blank or other values guessed from the first name) and computes all results from the corrected genders. Nothing is downloaded and there is no pop-up; the loaded file itself is not changed.
+- The Gender standardization panel now reports what was standardized and keeps the review list of guessed names. **Download corrected file** is optional, for when a corrected copy of the workbook is needed.
+- A "To review" item says how many genders were filled in from first names.
+
 ### 2026-12-14 — Remittance Checker, revision 17
 [Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/83e84b4d50536b0e5142aa113ff34b706e7c9a7c/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/83e84b4d50536b0e5142aa113ff34b706e7c9a7c)
 
