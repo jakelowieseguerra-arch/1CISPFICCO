@@ -221,6 +221,15 @@
     const n = wb.SheetNames.find(s => norm(s) === norm(want) && wb.Sheets[s]);
     return n ? wb.Sheets[n] : null;
   };
+  // true when a sheet really fills both name columns (most rows with a last name also have a first name);
+  // some sheets keep the whole name in the Last Name column and leave First Name empty
+  const usesBothNames = (g, lastC, firstC, fromRow) => {
+    if (lastC == null || firstC == null) return false;
+    const has = (r, c) => { const x = g.at(r, c); return !!(x && typeof x.v === 'string' && x.v.trim()); };
+    let withLast = 0, withBoth = 0;
+    for (const x of g.list) if (x.c === lastC && x.r > fromRow && typeof x.v === 'string' && x.v.trim()) { withLast++; if (has(x.r, firstC)) withBoth++; }
+    return withLast > 0 && withBoth >= withLast * 0.5;
+  };
   const sheetMatching = (wb, re) => { const n = wb.SheetNames.find(s => re.test(norm(s)) && wb.Sheets[s]); return n ? wb.Sheets[n] : null; };
   function monthOf(v) {
     if (v instanceof Date) return v.getFullYear() + '-' + String(v.getMonth() + 1).padStart(2, '0');
@@ -449,14 +458,15 @@
     const nameCols = hdr.filter(x => /NAME|SURNAME/.test(norm(x.v)) && !/CLIENT/.test(norm(x.v))).map(x => x.c);
     const fH = hdr.find(x => /^(FIRST|GIVEN)/.test(norm(x.v))), lH = hdr.find(x => /^(LAST|SURNAME)/.test(norm(x.v)));
     const firstC = fH ? fH.c : null, lastC = lH ? lH.c : null;
+    const bothNames = usesBothNames(g, lastC, firstC, gh.r);
     // members with a name and a premium but no gender
     if (col.prem != null) for (const p of g.list) {
       if (p.c !== col.prem || p.r <= gh.r || !isNum(p.v) || p.v <= 0 || (p.f && /SUM\(/i.test(p.f))) continue;
       if (p.f && !new RegExp('[A-Z]\\$?' + p.r + '(?!\\d)').test(p.f)) continue; // a member's premium formula refers to its own row
       const gx = g.at(p.r, gh.c);
       if (gx && String(gx.v).trim() !== '') continue;
-      const txt = c => { const n = c != null && g.at(p.r, c); return !!(n && typeof n.v === 'string' && n.v.trim()); };
-      if (firstC != null && lastC != null) { if (!(txt(firstC) && txt(lastC))) continue; }   // a member has both a last and a first name
+      const txt = c => { const n = c != null && g.at(p.r, c); return !!(n && typeof n.v === 'string' && /[A-Za-z]/.test(n.v)); };   // a name has letters (not just ", ")
+      if (bothNames) { if (!(txt(firstC) && txt(lastC))) continue; }   // a member has both a last and a first name
       else if (!nameCols.some(txt)) continue;
       o.missing.push(XLSX_addr(gh.c, p.r)); o.missingP += p.v;
     }
@@ -602,9 +612,9 @@
         const start = Math.max(gh.r, firstH ? firstH.r : 0, lastH ? lastH.r : 0) + 1;
         const rowsSet = new Set();
         const hasTxt = (r, h) => { const x = h && g.at(r, h.c); return !!(x && typeof x.v === 'string' && x.v.trim()); };
-        for (const c of [firstH, lastH].filter(Boolean)) for (const x of g.list) if (x.c === c.c && x.r >= start && typeof x.v === 'string' && x.v.trim()) rowsSet.add(x.r);
+        for (const c of [firstH, lastH].filter(Boolean)) for (const x of g.list) if (x.c === c.c && x.r >= start && typeof x.v === 'string' && /[A-Za-z]/.test(x.v)) rowsSet.add(x.r);
         // when both name columns exist, a member has both a last and a first name (total and note lines usually have only one)
-        if (firstH && lastH) for (const r of [...rowsSet]) if (!(hasTxt(r, firstH) && hasTxt(r, lastH))) rowsSet.delete(r);
+        if (firstH && lastH && usesBothNames(g, lastH.c, firstH.c, start - 1)) for (const r of [...rowsSet]) if (!(hasTxt(r, firstH) && hasTxt(r, lastH))) rowsSet.delete(r);
         // a member row has a premium or sum insured (not a SUM total), or already a gender; this leaves out signature and note lines
         const hdr = [...g.row(gh.r - 1), ...g.row(gh.r), ...g.row(gh.r + 1)].filter(x => typeof x.v === 'string');
         const pickC = (cells, res) => { for (const re of res) { const x = cells.find(y => re.test(norm(y.v))); if (x) return x.c; } return null; };
@@ -616,6 +626,10 @@
           const gx = g.at(r, gh.c), fx = firstH && g.at(r, firstH.c), lx = lastH && g.at(r, lastH.c);
           return { r, addr: XLSX_addr(gh.c, r), cur: gx && gx.v != null ? String(gx.v).trim() : '', formula: !!(gx && gx.f),
             first: fx && typeof fx.v === 'string' ? fx.v.trim() : '', last: lx && typeof lx.v === 'string' ? lx.v.trim() : '' };
+        }).map(m => {
+          // whole name kept in the Last Name column ("DELA CRUZ, JuanCarlos M."): take the first name from after the comma
+          if (!m.first && m.last.includes(',')) m.first = m.last.slice(m.last.indexOf(',') + 1).replace(/([a-z])([A-Z])/g, '$1 $2').trim();
+          return m;
         }).filter(m => !/^(TOTAL|SUBTOTAL|PREPARED|CHECKED|NOTED|APPROVED|CERTIFIED)/.test(norm(m.last || m.first)))
           // a Gender cell holding a name or a sentence (e.g. a signatory under the list) is not a member row
           .filter(m => !(m.cur && !/^(M|F|MALE|FEMALE)$/i.test(m.cur) && (m.cur.length > 8 || /\s/.test(m.cur))));
