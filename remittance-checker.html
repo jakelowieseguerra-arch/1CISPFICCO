@@ -365,6 +365,7 @@
       const insC = ti ? inRange(ti.r).find(x => x.v != null && x.v !== '') : null;
       let ins = null;
       if (insC) ins = isNum(insC.v) ? insC.v : (m => m ? +m[0] : null)(/\d+/.exec(String(insC.v)));
+      if (res.products[norm(h.v)]) return;   // a second header block further right (e.g. GL columns) never replaces the first
       res.products[norm(h.v)] = { label: PRODUCT_LABEL[norm(h.v)], premium: prem ? prem.v : 0, insureds: ins };
     });
     const m = g.find(n => n.includes('FORTHEMONTHOF'));
