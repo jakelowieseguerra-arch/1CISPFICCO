@@ -446,13 +446,17 @@
     };
     const o = { mN: 0, mSA: 0, mP: 0, fN: 0, fSA: 0, fP: 0, new: 0, mFica: 0, fFica: 0, others: [], missing: [], missingP: 0, cols: col };
     const nameCols = hdr.filter(x => /NAME|SURNAME/.test(norm(x.v)) && !/CLIENT/.test(norm(x.v))).map(x => x.c);
+    const fH = hdr.find(x => /^(FIRST|GIVEN)/.test(norm(x.v))), lH = hdr.find(x => /^(LAST|SURNAME)/.test(norm(x.v)));
+    const firstC = fH ? fH.c : null, lastC = lH ? lH.c : null;
     // members with a name and a premium but no gender
     if (col.prem != null) for (const p of g.list) {
       if (p.c !== col.prem || p.r <= gh.r || !isNum(p.v) || p.v <= 0 || (p.f && /SUM\(/i.test(p.f))) continue;
       if (p.f && !new RegExp('[A-Z]\\$?' + p.r + '(?!\\d)').test(p.f)) continue; // a member's premium formula refers to its own row
       const gx = g.at(p.r, gh.c);
       if (gx && String(gx.v).trim() !== '') continue;
-      if (!nameCols.some(c => { const n = g.at(p.r, c); return n && typeof n.v === 'string' && n.v.trim(); })) continue;
+      const txt = c => { const n = c != null && g.at(p.r, c); return !!(n && typeof n.v === 'string' && n.v.trim()); };
+      if (firstC != null && lastC != null) { if (!(txt(firstC) && txt(lastC))) continue; }   // a member has both a last and a first name
+      else if (!nameCols.some(txt)) continue;
       o.missing.push(XLSX_addr(gh.c, p.r)); o.missingP += p.v;
     }
     const num = (r, c) => { if (c == null) return 0; const x = g.at(r, c); return x && isNum(x.v) ? x.v : 0; };
@@ -596,7 +600,10 @@
         if (!firstH && !lastH) continue;
         const start = Math.max(gh.r, firstH ? firstH.r : 0, lastH ? lastH.r : 0) + 1;
         const rowsSet = new Set();
+        const hasTxt = (r, h) => { const x = h && g.at(r, h.c); return !!(x && typeof x.v === 'string' && x.v.trim()); };
         for (const c of [firstH, lastH].filter(Boolean)) for (const x of g.list) if (x.c === c.c && x.r >= start && typeof x.v === 'string' && x.v.trim()) rowsSet.add(x.r);
+        // when both name columns exist, a member has both a last and a first name (total and note lines usually have only one)
+        if (firstH && lastH) for (const r of [...rowsSet]) if (!(hasTxt(r, firstH) && hasTxt(r, lastH))) rowsSet.delete(r);
         // a member row has a premium or sum insured (not a SUM total), or already a gender; this leaves out signature and note lines
         const hdr = [...g.row(gh.r - 1), ...g.row(gh.r), ...g.row(gh.r + 1)].filter(x => typeof x.v === 'string');
         const pickC = (cells, res) => { for (const re of res) { const x = cells.find(y => re.test(norm(y.v))); if (x) return x.c; } return null; };
