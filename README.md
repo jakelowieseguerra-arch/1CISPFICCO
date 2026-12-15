@@ -12,6 +12,13 @@ Live site: https://jakelowieseguerra-arch.github.io/1CISPFICCO/
 
 Newest first. Dates are Manila time. **Open this version** shows the page exactly as it was after that revision (via the free raw.githack viewer — click **Open the page** on its "One more step" screen); **See the changes** shows what was edited on GitHub.
 
+### 2026-12-15 — Remittance Checker, revision 22
+[Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/dc6d7c2205de2bcf1ac485a020c37f99ec95038e/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/dc6d7c2205de2bcf1ac485a020c37f99ec95038e)
+
+- Gender standardization works again on sheets that keep the whole name in the Last Name column ("LAST, First Middle") and leave First Name empty (Surigao LPPI & SII). Revision 21's "needs both a last and a first name" rule now applies only when the sheet really fills in both columns. The first name is taken from after the comma for guessing.
+- All 41 "Others" genders in the Surigao LPPI & SII report are now corrected (22 Female, 19 Male) and SII, SII Preferred and SII LAB are recomputed.
+- A name must contain letters to count; empty template rows showing only ", " are no longer counted as members (Gingoog LPP GC).
+
 ### 2026-12-15 — Remittance Checker, revision 21
 [Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/65df203a8ccf628aa2ecaed1c98aa42fffeda0dc/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/compare/a66a5c0d05a726b73f4caacdd50274582c3e16f8~1...65df203a8ccf628aa2ecaed1c98aa42fffeda0dc)
 
