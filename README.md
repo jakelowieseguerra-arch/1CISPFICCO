@@ -12,6 +12,11 @@ Live site: https://jakelowieseguerra-arch.github.io/1CISPFICCO/
 
 Newest first. Dates are Manila time. **Open this version** shows the page exactly as it was after that revision (via the free raw.githack viewer — click **Open the page** on its "One more step" screen); **See the changes** shows what was edited on GitHub.
 
+### 2026-12-15 — Remittance Checker, revision 20
+[Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/eefcc4579cd3080199128fe45475ce05711f1810/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/eefcc4579cd3080199128fe45475ce05711f1810)
+
+- Each plan with its own member sheet is computed on its own. When the summary sheet combines plans into one column (e.g. Surigao's single "MSCF" column), the combined figure is not used: the plan's Adjustment is computed against its own net on BREAKDOWN instead. Surigao MSCF 150: ₱12,075.00 − ₱17,745.00 = −₱5,670.00.
+
 ### 2026-12-15 — Remittance Checker, revision 19
 [Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/71ae5c12bda44df1d6f35364a2cc4aca74046084/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/71ae5c12bda44df1d6f35364a2cc4aca74046084)
 
