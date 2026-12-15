@@ -606,7 +606,9 @@
           const gx = g.at(r, gh.c), fx = firstH && g.at(r, firstH.c), lx = lastH && g.at(r, lastH.c);
           return { r, addr: XLSX_addr(gh.c, r), cur: gx && gx.v != null ? String(gx.v).trim() : '', formula: !!(gx && gx.f),
             first: fx && typeof fx.v === 'string' ? fx.v.trim() : '', last: lx && typeof lx.v === 'string' ? lx.v.trim() : '' };
-        }).filter(m => !/^(TOTAL|SUBTOTAL|PREPARED|CHECKED|NOTED|APPROVED|CERTIFIED)/.test(norm(m.last || m.first)));
+        }).filter(m => !/^(TOTAL|SUBTOTAL|PREPARED|CHECKED|NOTED|APPROVED|CERTIFIED)/.test(norm(m.last || m.first)))
+          // a Gender cell holding a name or a sentence (e.g. a signatory under the list) is not a member row
+          .filter(m => !(m.cur && !/^(M|F|MALE|FEMALE)$/i.test(m.cur) && (m.cur.length > 8 || /\s/.test(m.cur))));
         sheets.push({ key: book.key, label: book.label, sheet, members });
       }
     }
