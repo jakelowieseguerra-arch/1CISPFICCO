@@ -12,6 +12,12 @@ Live site: https://jakelowieseguerra-arch.github.io/1CISPFICCO/
 
 Newest first. Dates are Manila time. **Open this version** shows the page exactly as it was after that revision (via the free raw.githack viewer — click **Open the page** on its "One more step" screen); **See the changes** shows what was edited on GitHub.
 
+### 2026-12-15 — Remittance Checker, revision 21
+[Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/65df203a8ccf628aa2ecaed1c98aa42fffeda0dc/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/compare/a66a5c0d05a726b73f4caacdd50274582c3e16f8~1...65df203a8ccf628aa2ecaed1c98aa42fffeda0dc)
+
+- A row counts as a member only when it has both a Last Name and a First Name (when the sheet has both columns), in the missing-gender check and in gender standardization. Total and note lines such as Surigao's "PLAN 460" and "TRINITY" lines are no longer counted, and MAF II no longer double-counts its subtotal rows (Surigao MAF II now ₱102,999.60, from both the Surigao and Siargao blocks).
+- The LPPI & SII Summary is read from its first product header block only. Surigao's Summary repeats "LPP" in its GL columns to the right, which had made LPP and LPP GC read as ₱0.00.
+
 ### 2026-12-15 — Remittance Checker, revision 20
 [Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/eefcc4579cd3080199128fe45475ce05711f1810/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/eefcc4579cd3080199128fe45475ce05711f1810)
 
