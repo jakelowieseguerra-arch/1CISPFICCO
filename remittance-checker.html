@@ -524,6 +524,8 @@
             if (gc && gc.breakdownNet) { net -= gc.breakdownNet; netFrom = 'SUMMARY BREAKDOWN (LPP less LPP GC)'; }
           }
         }
+        // the summary sheet has no column of its own for this plan (e.g. one combined MSCF column): use the plan's own net on BREAKDOWN, never a combined figure
+        if (net === undefined && r.breakdownNet !== undefined) { net = r.breakdownNet; netFrom = 'BREAKDOWN (no separate column on the summary sheet)'; }
         if (net !== undefined) {
           r.netSummary = net; r.netSummaryFrom = netFrom; r.memberNet = r.cmpP + r.missingP;
           const d = r2(net - r.memberNet);
