@@ -12,6 +12,13 @@ Live site: https://jakelowieseguerra-arch.github.io/1CISPFICCO/
 
 Newest first. Dates are Manila time. **Open this version** shows the page exactly as it was after that revision (via the free raw.githack viewer — click **Open the page** on its "One more step" screen); **See the changes** shows what was edited on GitHub.
 
+### 2026-12-16 — Remittance Checker, revision 23
+[Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/f58e268e5b22ccbec11cead83d35625bf74405e1/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commits/main)
+
+- More workbooks are recognised: a Life report may name its summary sheet "BREAKDOWN (2)", "BREAKDOWN NOV" and the like, or have a SUMMARY BREAKDOWN sheet or at least two plan sheets.
+- An LPPI & SII report whose summary sheet is named "Breakdown" (Balingoan) is now read as an LPPI & SII report, not a Life report. Its plain "SII" and "SII / Preferred" headers are read as SII regular and SII Preferred.
+- A file that is still not recognised now shows its sheet names and what the checker looks for.
+
 ### 2026-12-15 — Remittance Checker, revision 22
 [Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/dc6d7c2205de2bcf1ac485a020c37f99ec95038e/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/dc6d7c2205de2bcf1ac485a020c37f99ec95038e)
 
