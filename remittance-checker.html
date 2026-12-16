@@ -361,7 +361,13 @@
   const PRODUCT_LABEL = { LPP: 'LPP', LPPGC: 'LPP GC', SIIREGULAR: 'SII regular', SIIPREFERRED: 'SII Preferred', SIIINFRA: 'SII Infra', SIILAB: 'SII LAB' };
   function readLppi(wb) {
     const res = { errors: [], products: {} };
-    const ws = sheetByName(wb, 'Summary');
+    // the summary sheet is usually "Summary"; some branches name it "Breakdown" — any sheet with the TOTAL PREMIUM row and LPP header
+    let ws = sheetByName(wb, 'Summary');
+    if (!ws) {
+      const isSum = n => { const g0 = grid(wb.Sheets[n]); return g0.find(v => v === 'TOTALPREMIUM') && g0.find(v => v === 'LPP'); };
+      const n = wb.SheetNames.filter(x => wb.Sheets[x] && (/SUMMARY/.test(norm(x)) || BREAKDOWN_RE.test(norm(x)))).find(isSum);
+      if (n) { ws = wb.Sheets[n]; res.summarySheet = n; }
+    }
     if (!ws) { res.errors.push('No Summary sheet found in the LPPI & SII report.'); return res; }
     const g = grid(ws);
     const tp = g.find(n => n === 'TOTALPREMIUM');
@@ -569,9 +575,13 @@
   // which report a workbook is, from its sheet names: 'life', 'lppi' or null
   function kindOf(names) {
     const n = names.map(norm);
+    const lifePlans = n.filter(s => LIFE_SHEET_RULES.some(([, re]) => re.test(s))).length;
+    const lppSheets = n.some(s => /^(LPP|SII|SPP|INFRA)/.test(s));
+    // an LPPI & SII report whose summary sheet is named "Breakdown" (e.g. Balingoan): LPP/SII sheets and no Life plan sheets
+    if (lppSheets && !lifePlans && !n.includes('SUMMARYBREAKDOWN')) return 'lppi';
     if (n.some(s => BREAKDOWN_RE.test(s) || s === 'SUMMARYBREAKDOWN')) return 'life';
     if (n.some(s => s === 'SUMMARY' || s.startsWith('SUMMARY')) && n.some(s => /^(LPP|SII|SPP|INFRA)/.test(s))) return 'lppi';
-    if (n.filter(s => LIFE_SHEET_RULES.some(([, re]) => re.test(s))).length >= 2) return 'life';
+    if (lifePlans >= 2) return 'life';
     return null;
   }
   // Names of hidden and very hidden sheets, read from xl/workbook.xml (<sheet name="…" state="hidden|veryHidden">).
