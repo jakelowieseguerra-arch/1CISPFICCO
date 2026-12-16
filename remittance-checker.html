@@ -374,7 +374,9 @@
     const ti = g.find(n => n.startsWith('TOTALOFINSURED') || n.startsWith('TOTALINSURED'));
     const lpp = g.find(n => n === 'LPP');
     if (!tp || !lpp) { res.errors.push('Could not find the TOTAL PREMIUM row or product headers on Summary.'); return res; }
-    const heads = g.row(lpp.r).filter(x => PRODUCT_LABEL[norm(x.v)]);
+    // a plain "SII" header (e.g. Balingoan's "Breakdown" sheet) is SII regular, or SII Preferred when the line under it says Preferred
+    const keyOf = x => { const k = norm(x.v); if (k !== 'SII') return k; const sub = g.at(lpp.r + 1, x.c); return sub && /PREF/.test(norm(sub.v)) ? 'SIIPREFERRED' : 'SIIREGULAR'; };
+    const heads = g.row(lpp.r).filter(x => PRODUCT_LABEL[keyOf(x)]).map(x => Object.assign({}, x, { v: keyOf(x) }));
     heads.forEach((h, i) => {
       const end = i + 1 < heads.length ? heads[i + 1].c - 1 : h.c + 3;
       const inRange = (row) => g.row(row).filter(x => x.c >= h.c && x.c <= end);
