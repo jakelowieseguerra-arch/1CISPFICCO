@@ -230,6 +230,8 @@
     for (const x of g.list) if (x.c === lastC && x.r > fromRow && typeof x.v === 'string' && x.v.trim()) { withLast++; if (has(x.r, firstC)) withBoth++; }
     return withLast > 0 && withBoth >= withLast * 0.5;
   };
+  // the Life report's BREAKDOWN sheet under its usual names: BREAKDOWN, BREAKDOWN1, BREAKDOWN (2), BREAKDOWN NOV…, REMITTANCE SUMMARY (not a copy)
+  const BREAKDOWN_RE = /^(BREAKDOWN(?!COPY)|REMITTANCESUMMARY)/;
   const sheetMatching = (wb, re) => { const n = wb.SheetNames.find(s => re.test(norm(s)) && wb.Sheets[s]); return n ? wb.Sheets[n] : null; };
   function monthOf(v) {
     if (v instanceof Date) return v.getFullYear() + '-' + String(v.getMonth() + 1).padStart(2, '0');
@@ -248,7 +250,7 @@
     const res = { errors: [] };
     // the breakdown sheet: BREAKDOWN, BREAKDOWN1…, or REMITTANCE SUMMARY — one that has the PLAN table, visible ones first
     const hiddenSet = new Set(wb.__hidden || []);
-    const cands = wb.SheetNames.filter(n => wb.Sheets[n] && (/^BREAKDOWN\d*$/.test(norm(n)) || norm(n) === 'REMITTANCESUMMARY'))
+    const cands = wb.SheetNames.filter(n => wb.Sheets[n] && BREAKDOWN_RE.test(norm(n)))
       .filter(n => grid(wb.Sheets[n]).find(x => x === 'PLAN'))
       .sort((a, b) => (hiddenSet.has(a) - hiddenSet.has(b)) || (norm(a) === 'BREAKDOWN' ? -1 : norm(b) === 'BREAKDOWN' ? 1 : 0));
     const bws = cands.length ? wb.Sheets[cands[0]] : null;
@@ -563,7 +565,15 @@
 
   // ---------- Hidden sheets ----------
   // Summary and control sheets are read even when hidden; hidden member sheets are skipped.
-  const isSummarySheet = name => /^(BREAKDOWN\d*|SUMMARYBREAKDOWN|SUMMARY|REMITTANCESUMMARY|DEPOSITSLIP|PLANSUMMARY)$/.test(norm(name));
+  const isSummarySheet = name => BREAKDOWN_RE.test(norm(name)) || /^(SUMMARYBREAKDOWN|SUMMARY|DEPOSITSLIP|PLANSUMMARY)$/.test(norm(name));
+  // which report a workbook is, from its sheet names: 'life', 'lppi' or null
+  function kindOf(names) {
+    const n = names.map(norm);
+    if (n.some(s => BREAKDOWN_RE.test(s) || s === 'SUMMARYBREAKDOWN')) return 'life';
+    if (n.some(s => s === 'SUMMARY' || s.startsWith('SUMMARY')) && n.some(s => /^(LPP|SII|SPP|INFRA)/.test(s))) return 'lppi';
+    if (n.filter(s => LIFE_SHEET_RULES.some(([, re]) => re.test(s))).length >= 2) return 'life';
+    return null;
+  }
   // Names of hidden and very hidden sheets, read from xl/workbook.xml (<sheet name="…" state="hidden|veryHidden">).
   function hiddenSheets(workbookXml) {
     const unesc = t => t.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'");
@@ -838,7 +848,7 @@
     return { checks, plans, totals: { net: st && st.net, acct: st && st.acct, deposit: dep, netRemittance: sum.netRemittance } };
   }
 
-  const api = { readLife, readLppi, check, norm, planBreakdown, PLAN_ROWS, genderPlan, applyGender, hiddenSheets, isSummarySheet };
+  const api = { readLife, readLppi, check, norm, planBreakdown, PLAN_ROWS, genderPlan, applyGender, hiddenSheets, isSummarySheet, kindOf };
   if (typeof module !== 'undefined') module.exports = api; else root.RemitCheck = api;
 })(this);
 
@@ -851,12 +861,7 @@ const num = v => Number(v).toLocaleString('en-PH', { minimumFractionDigits: 2, m
 
 const KIND = { life: '1CISP Life Report', lppi: 'LPPI & SII Report' };
 const bad = [];
-function kindOf(names) {
-  const n = names.map(s => RemitCheck.norm(s));
-  if (n.includes('BREAKDOWN') || n.includes('REMITTANCESUMMARY')) return 'life';
-  if (n.includes('SUMMARY') && n.some(s => /^(LPP|SII)/.test(s))) return 'lppi';
-  return null;
-}
+function kindOf(names) { return RemitCheck.kindOf(names); }
 async function addFiles(list) {
   for (const f of list) {
     try {
@@ -865,15 +870,15 @@ async function addFiles(list) {
       const k = kindOf(names);
       let hidden = [];
       try { if (typeof JSZip !== 'undefined') { const z = await JSZip.loadAsync(buf); const wx = z.file('xl/workbook.xml'); if (wx) hidden = RemitCheck.hiddenSheets(await wx.async('string')); } } catch (e) { hidden = []; }
-      if (k) files[k] = { name: f.name, buf, names, hidden, combined: k === 'life' && names.some(s => /^(LPP(?!PCL|PTCASH)|SII|SPP)/.test(RemitCheck.norm(s))) }; else bad.push(f.name);
-    } catch (e) { bad.push(f.name); }
+      if (k) files[k] = { name: f.name, buf, names, hidden, combined: k === 'life' && names.some(s => /^(LPP(?!PCL|PTCASH)|SII|SPP)/.test(RemitCheck.norm(s))) }; else bad.push({ name: f.name, why: 'Sheets found: ' + names.slice(0, 12).join(', ') + (names.length > 12 ? ', …' : '') + '. A Life report needs a BREAKDOWN or REMITTANCE SUMMARY sheet; an LPPI & SII report needs a Summary sheet with LPP/SII sheets.' });
+    } catch (e) { bad.push({ name: f.name, why: 'This file could not be opened as an Excel workbook (' + e.message + ').' }); }
   }
   showFiles();
 }
 function showFiles() {
   const rows = ['life', 'lppi'].filter(k => files[k]).map(k => `<li><span class="kind">${k === 'life' && files.life.combined ? 'Life + LPPI & SII report' : KIND[k]}</span><span>${esc(files[k].name)}${(() => { const hid = files[k].hidden || [], sk = hid.filter(n => !RemitCheck.isSummarySheet(n)), rd = hid.filter(n => RemitCheck.isSummarySheet(n));
       return (sk.length ? `<span class="hid">${sk.length} hidden sheet${sk.length > 1 ? 's' : ''} skipped: ${esc(sk.join(', '))}</span>` : '') + (rd.length ? `<span class="hid">Hidden summary sheet${rd.length > 1 ? 's' : ''} still read: ${esc(rd.join(', '))}</span>` : ''); })()}</span></li>`)
-    .concat(bad.map(n => `<li class="bad"><span class="kind">Not recognised</span>${esc(n)}</li>`));
+    .concat(bad.map(b => `<li class="bad"><span class="kind">Not recognised</span><span>${esc(b.name)}<span class="hid">${esc(b.why)}</span></span></li>`));
   $('flist').innerHTML = rows.join('');
   $('drop').classList.toggle('loaded', !!(files.life || files.lppi));
   $('run').disabled = !(files.life || files.lppi);
