@@ -6,136 +6,262 @@
 <title>1CISP · FICCO</title>
 <link rel="icon" href="logo.png">
 <style>
-  /* ===== 1CISP brand colors (same values as the Underwriting Processing Tool) ===== */
+  /* ===== 1CISP brand colors ===== */
   :root{
-    --bg:#eef1f6;      /* page background */
-    --card:#fff;       /* card background */
-    --tx:#1c2430;      /* main text */
-    --mu:#5b6470;      /* muted text */
-    --bd:#d7dce5;      /* borders */
-    --ac:#1e4fa0;      /* 1CISP blue (accent) */
+    --bg:#f3f5f9;
+    --card:#fff;
+    --tx:#1c2430;
+    --mu:#5b6470;
+    --bd:#e1e5ec;
+    --ac:#1e4fa0;      /* 1CISP blue */
     --ac-dk:#123a80;   /* deep blue */
     --ac-lt:#2a63c0;   /* light blue */
     --ye:#f2c200;      /* yellow */
     --rd:#c8262f;      /* red */
     --gy:#9aa3ae;      /* grey */
+    --sh:0 1px 2px rgba(18,40,80,.06),0 4px 16px rgba(18,40,80,.06);
+    --sh-hi:0 2px 4px rgba(18,40,80,.08),0 14px 34px rgba(18,58,128,.16);
+    --ease:cubic-bezier(.22,.8,.26,1);
     color-scheme:light dark;
   }
   @media (prefers-color-scheme: dark){
-    :root{--bg:#10151c;--card:#1a212b;--tx:#e9edf3;--mu:#9aa5b4;--bd:#2f3946;--ac:#5b93e6}
+    :root{--bg:#0f141b;--card:#18202a;--tx:#e9edf3;--mu:#9aa5b4;--bd:#283240;--ac:#5b93e6;
+      --sh:0 1px 2px rgba(0,0,0,.3);--sh-hi:0 14px 34px rgba(0,0,0,.45)}
   }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.55 system-ui,"Segoe UI",Arial,sans-serif}
+  html{scroll-behavior:smooth;scroll-padding-top:84px}
+  body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 system-ui,"Segoe UI",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased}
   a{color:var(--ac)}
 
-  /* Header: blue gradient + yellow/red/grey stripe */
-  .top{display:flex;align-items:center;gap:14px;padding:14px 22px;color:#fff;
+  /* ===== Header (sticky, shrinks on scroll) ===== */
+  .top{position:sticky;top:0;z-index:10;color:#fff;
     background:linear-gradient(100deg,var(--ac-dk),#1e4fa0 60%,var(--ac-lt));
-    border-bottom:5px solid;border-image:linear-gradient(90deg,var(--ye) 0 34%,var(--rd) 34% 67%,var(--gy) 67%) 1;
-    box-shadow:0 2px 12px rgba(18,58,128,.25)}
-  .lg{width:54px;height:54px;border-radius:50%;object-fit:cover;background:#fff;
-    box-shadow:0 2px 8px rgba(0,0,0,.35),0 0 0 2px rgba(255,255,255,.55)}
-  .t1{font-weight:700;font-size:20px;line-height:1.2}
-  .t2{font-size:12.5px;opacity:.85}
-  .nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
-  .nav a{color:#fff;text-decoration:none;font:600 13px/1 system-ui,sans-serif;padding:9px 12px;border-radius:6px}
-  .nav a:hover{background:rgba(255,255,255,.15)}
+    box-shadow:0 2px 14px rgba(18,58,128,.22)}
+  .top::after{content:"";display:block;height:4px;
+    background:linear-gradient(90deg,var(--ye) 0 34%,var(--rd) 34% 67%,var(--gy) 67%)}
+  .top-in{max-width:1040px;margin:0 auto;display:flex;align-items:center;gap:14px;
+    padding:16px 24px;transition:padding .35s var(--ease)}
+  .lg{width:48px;height:48px;border-radius:50%;object-fit:cover;background:#fff;
+    box-shadow:0 2px 8px rgba(0,0,0,.3),0 0 0 2px rgba(255,255,255,.55);
+    transition:width .35s var(--ease),height .35s var(--ease)}
+  .t1{font-weight:700;font-size:19px;line-height:1.2;letter-spacing:.01em}
+  .t2{font-size:12.5px;opacity:.82}
+  .nav{margin-left:auto;display:flex;gap:4px}
+  .nav a{position:relative;color:#fff;text-decoration:none;font:600 14px/1 system-ui,sans-serif;
+    padding:10px 14px;border-radius:8px;transition:background .2s}
+  .nav a::after{content:"";position:absolute;left:14px;right:14px;bottom:5px;height:2px;border-radius:2px;
+    background:var(--ye);transform:scaleX(0);transform-origin:left;transition:transform .3s var(--ease)}
+  .nav a:hover{background:rgba(255,255,255,.12)}
+  .nav a:hover::after,.nav a.on::after{transform:scaleX(1)}
+  .top.small .top-in{padding-top:9px;padding-bottom:9px}
+  .top.small .lg{width:38px;height:38px}
 
-  main{max-width:1000px;margin:0 auto;padding:28px 20px 40px}
-  .hero{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:28px;margin-bottom:20px;
-    border-left:6px solid var(--ac)}
-  .hero h1{margin:0 0 8px;font-size:26px;color:var(--ac)}
-  .hero p{margin:0;color:var(--mu)}
-  h2{font-size:13px;margin:26px 0 10px;text-transform:uppercase;letter-spacing:.05em;color:var(--mu)}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
-  .card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:18px}
-  .card h3{margin:0 0 6px;font-size:16px}
-  .card p{margin:0;color:var(--mu);font-size:14px}
-  .card .bar{height:4px;width:40px;border-radius:2px;margin-bottom:12px}
-  .btn{display:inline-block;margin-top:12px;padding:8px 14px;border-radius:6px;background:var(--ac);color:#fff;
-    text-decoration:none;font:600 13px system-ui,sans-serif}
-  .btn:hover{filter:brightness(1.1)}
-  .contact p{margin:4px 0}
+  /* ===== Hero ===== */
+  .hero{position:relative;overflow:hidden;color:#fff;
+    background:linear-gradient(135deg,var(--ac-dk) 0%,#1e4fa0 55%,var(--ac-lt) 100%)}
+  .hero-in{position:relative;z-index:1;max-width:1040px;margin:0 auto;padding:96px 24px 104px}
+  .eyebrow{display:inline-block;font:600 12.5px/1 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;
+    padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22)}
+  .hero h1{margin:22px 0 16px;font-size:clamp(34px,5.4vw,54px);line-height:1.08;letter-spacing:-.02em;max-width:14ch}
+  .hero h1 span{color:var(--ye)}
+  .hero p{margin:0;max-width:52ch;font-size:18px;opacity:.88}
+  .hero .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:34px}
+  /* floating brand shapes */
+  .blob{position:absolute;border-radius:50%;filter:blur(2px);opacity:.18;pointer-events:none}
+  .b1{width:420px;height:420px;right:-120px;top:-140px;background:#fff;opacity:.07;animation:float 14s ease-in-out infinite}
+  .b2{width:260px;height:260px;right:16%;bottom:-150px;background:var(--rd);animation:float 18s ease-in-out infinite reverse}
+  .b3{width:180px;height:180px;left:-70px;bottom:20px;background:#fff;opacity:.08;animation:float 16s ease-in-out infinite}
+  @keyframes float{0%,100%{transform:translate(0,0)}50%{transform:translate(-24px,22px)}}
+  .hero::after{content:"";position:absolute;inset:0;
+    background-image:radial-gradient(rgba(255,255,255,.10) 1px,transparent 1px);background-size:22px 22px;
+    -webkit-mask-image:linear-gradient(90deg,transparent 30%,#000);mask-image:linear-gradient(90deg,transparent 30%,#000)}
 
-  footer{text-align:center;color:var(--mu);font-size:12.5px;padding:18px;border-top:1px solid var(--bd)}
-  .stripe{height:5px;background:linear-gradient(90deg,var(--ye) 0 34%,var(--rd) 34% 67%,var(--gy) 67%)}
+  /* hero entrance */
+  .in{opacity:0;transform:translateY(18px);animation:rise .8s var(--ease) forwards}
+  .d1{animation-delay:.05s}.d2{animation-delay:.18s}.d3{animation-delay:.31s}.d4{animation-delay:.44s}
+  @keyframes rise{to{opacity:1;transform:none}}
 
-  @media (max-width:640px){.top{flex-wrap:wrap}.nav{margin-left:0;width:100%}}
+  /* ===== Buttons ===== */
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:10px;
+    background:var(--ac);color:#fff;text-decoration:none;font:600 14.5px/1 system-ui,sans-serif;
+    transition:transform .2s var(--ease),box-shadow .2s,background .2s}
+  .btn svg{width:16px;height:16px;transition:transform .25s var(--ease)}
+  .btn:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(18,58,128,.28)}
+  .btn:hover svg{transform:translateX(3px)}
+  .btn.ye{background:var(--ye);color:#1c2430}
+  .btn.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.4)}
+  .btn.ghost:hover{background:rgba(255,255,255,.1);box-shadow:none}
+
+  /* ===== Sections ===== */
+  main{max-width:1040px;margin:0 auto;padding:0 24px}
+  section.blk{padding:88px 0 0}
+  .head{margin-bottom:28px}
+  .kicker{font:700 12.5px/1 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--ac)}
+  .head h2{margin:10px 0 0;font-size:clamp(26px,3.4vw,32px);line-height:1.2;letter-spacing:-.01em}
+
+  .card{background:var(--card);border:1px solid var(--bd);border-radius:16px;box-shadow:var(--sh)}
+
+  /* tool card */
+  .tool{display:grid;grid-template-columns:auto 1fr auto;gap:28px;align-items:center;padding:32px;
+    transition:transform .3s var(--ease),box-shadow .3s var(--ease),border-color .3s}
+  .tool:hover{transform:translateY(-4px);box-shadow:var(--sh-hi);border-color:color-mix(in srgb,var(--ac) 35%,var(--bd))}
+  .ico{width:64px;height:64px;border-radius:16px;display:grid;place-items:center;color:#fff;
+    background:linear-gradient(135deg,var(--ac-dk),var(--ac-lt));box-shadow:0 6px 16px rgba(18,58,128,.3);
+    transition:transform .4s var(--ease)}
+  .ico svg{width:30px;height:30px}
+  .tool:hover .ico{transform:rotate(-6deg) scale(1.06)}
+  .tool h3{margin:0 0 6px;font-size:20px}
+  .tool p{margin:0;color:var(--mu);max-width:56ch}
+  .tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .tag{font:600 12px/1 system-ui,sans-serif;padding:7px 10px;border-radius:999px;
+    background:color-mix(in srgb,var(--ac) 10%,transparent);color:var(--ac)}
+
+  /* contact */
+  .contact{display:grid;grid-template-columns:1.3fr 1fr;overflow:hidden}
+  .contact .org{padding:36px;border-right:1px solid var(--bd)}
+  .contact .org strong{display:block;font-size:18px;line-height:1.35;margin-bottom:6px}
+  .contact .org span{color:var(--mu)}
+  .rows{padding:20px 36px;display:flex;flex-direction:column;justify-content:center}
+  .row{display:flex;gap:14px;align-items:flex-start;padding:14px 0}
+  .row + .row{border-top:1px solid var(--bd)}
+  .row svg{flex:none;width:20px;height:20px;margin-top:2px;color:var(--ac)}
+  .row b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);font-weight:600}
+  .row a{text-decoration:none;font-weight:600}
+  .row a:hover{text-decoration:underline}
+
+  /* ===== Footer ===== */
+  footer{margin-top:96px;border-top:1px solid var(--bd)}
+  .foot{max-width:1040px;margin:0 auto;padding:28px 24px;display:flex;justify-content:space-between;gap:16px;
+    flex-wrap:wrap;color:var(--mu);font-size:14px}
+  .foot img{width:26px;height:26px;border-radius:50%;vertical-align:middle;margin-right:10px}
+
+  /* ===== Scroll reveal ===== */
+  .rv{opacity:0;transform:translateY(26px);transition:opacity .8s var(--ease),transform .8s var(--ease)}
+  .rv.show{opacity:1;transform:none}
+
+  @media (max-width:760px){
+    .t2{display:none}
+    .nav a{padding:10px 10px}
+    .hero-in{padding:64px 24px 72px}
+    section.blk{padding-top:64px}
+    .tool{grid-template-columns:1fr;gap:20px;padding:26px}
+    .tool .btn{justify-self:start}
+    .contact{grid-template-columns:1fr}
+    .contact .org{border-right:0;border-bottom:1px solid var(--bd);padding:28px}
+    .rows{padding:12px 28px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .in,.rv{opacity:1;transform:none}
+    html{scroll-behavior:auto}
+  }
 </style>
 </head>
 <body>
 
-<header class="top">
-  <img class="lg" src="logo.png" alt="1CISP logo">
-  <div>
-    <div class="t1">FICCO</div>
-    <div class="t2">1 Cooperative Insurance System of the Philippines</div>
+<header class="top" id="top">
+  <div class="top-in">
+    <img class="lg" src="logo.png" alt="1CISP logo">
+    <div>
+      <div class="t1">FICCO</div>
+      <div class="t2">1 Cooperative Insurance System of the Philippines</div>
+    </div>
+    <nav class="nav">
+      <a href="#tools">Tools</a>
+      <a href="#contact">Contact</a>
+    </nav>
   </div>
-  <nav class="nav">
-    <a href="#about">About</a>
-    <a href="#tools">Tools</a>
-    <a href="#services">Services</a>
-    <a href="#contact">Contact</a>
-  </nav>
 </header>
 
+<section class="hero">
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <div class="hero-in">
+    <span class="eyebrow in d1">1CISP · FICCO</span>
+    <h1 class="in d2">Work faster. <span>Serve better.</span></h1>
+    <p class="in d3">Tools built to make our daily work more efficient and help the cooperative give excellent service to its members.</p>
+    <div class="cta in d4">
+      <a class="btn ye" href="remittance-checker.html">Open the checker
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="btn ghost" href="#contact">Contact</a>
+    </div>
+  </div>
+</section>
+
 <main>
-  <!-- EDIT: change the heading and sentence below -->
-  <section class="hero">
-    <h1>Welcome</h1>
-    <p>This page was created to improve the efficiency of our work and to help the cooperative give excellent service to its members.</p>
+  <section class="blk" id="tools">
+    <div class="head rv">
+      <div class="kicker">Tools</div>
+      <h2>What you can do here</h2>
+    </div>
+    <a class="card tool rv" href="remittance-checker.html" style="text-decoration:none;color:inherit">
+      <div class="ico">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>
+      </div>
+      <div>
+        <h3>Monthly Remittance Checker</h3>
+        <p>Load the branch's 1CISP Life report and LPPI &amp; SII report to check the remittance before depositing.</p>
+        <div class="tags"><span class="tag">Files stay on your computer</span><span class="tag">Excel reports</span></div>
+      </div>
+      <span class="btn">Open
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
   </section>
 
-  <h2 id="about">About</h2>
-  <div class="card">
-    <p>This website was developed by JLJS.</p>
-    <p>© 2026 JLJS. All rights reserved.</p>
-  </div>
-
-  <h2 id="tools">Tools</h2>
-  <div class="grid">
-    <div class="card">
-      <div class="bar" style="background:var(--ac)"></div>
-      <h3>Monthly Remittance Checker</h3>
-      <p>Load the branch's 1CISP Life report and LPPI &amp; SII report to check the remittance before depositing. Files stay on your computer.</p>
-      <a class="btn" href="remittance-checker.html">Open the checker</a>
+  <section class="blk" id="contact">
+    <div class="head rv">
+      <div class="kicker">Contact</div>
+      <h2>Get in touch</h2>
     </div>
-  </div>
-
-  <h2 id="services">Services</h2>
-  <!-- EDIT: each card is one service. Copy a whole <div class="card">…</div> block to add more. -->
-  <div class="grid">
-    <div class="card">
-      <div class="bar" style="background:var(--ac)"></div>
-      <h3>Service one</h3>
-      <p>A short description of this service.</p>
-      <a class="btn" href="#contact">Learn more</a>
+    <!-- 1CISP head-office details from the official letterhead. Replace with FICCO's own if different. -->
+    <div class="card contact rv">
+      <div class="org">
+        <strong>1 Cooperative Insurance System of the Philippines Life and General Insurance (1CISP)</strong>
+        <span>Head office</span>
+      </div>
+      <div class="rows">
+        <div class="row">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+          <div><b>Address</b>1CISP Bldg., #11 Mapagbigay cor. Maunlad Sts., Brgy. Pinyahan, Diliman, Quezon City</div>
+        </div>
+        <div class="row">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>
+          <div><b>Telephone</b><a href="tel:+63285562700">(02) 8 556 2700</a></div>
+        </div>
+        <div class="row">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>
+          <div><b>Website</b><a href="https://www.1cisp.coop" target="_blank" rel="noopener">www.1cisp.coop</a></div>
+        </div>
+      </div>
     </div>
-    <div class="card">
-      <div class="bar" style="background:var(--ye)"></div>
-      <h3>Service two</h3>
-      <p>A short description of this service.</p>
-      <a class="btn" href="#contact">Learn more</a>
-    </div>
-    <div class="card">
-      <div class="bar" style="background:var(--rd)"></div>
-      <h3>Service three</h3>
-      <p>A short description of this service.</p>
-      <a class="btn" href="#contact">Learn more</a>
-    </div>
-  </div>
-
-  <h2 id="contact">Contact</h2>
-  <!-- These details are the 1CISP head-office details from the official letterhead. Replace with FICCO's own if different. -->
-  <div class="card contact">
-    <p><strong>1 Cooperative Insurance System of the Philippines Life and General Insurance (1CISP)</strong></p>
-    <p>1CISP Bldg., #11 Mapagbigay cor. Maunlad Sts., Brgy. Pinyahan, Diliman, Quezon City</p>
-    <p>Telephone: (02) 8 556 2700</p>
-    <p>Website: <a href="https://www.1cisp.coop" target="_blank" rel="noopener">www.1cisp.coop</a></p>
-  </div>
+  </section>
 </main>
 
-<div class="stripe"></div>
-<footer>© 2026 JLJS. All rights reserved.</footer>
+<footer>
+  <div class="foot">
+    <span><img src="logo.png" alt="">Developed by JLJS</span>
+    <span>© 2026 JLJS. All rights reserved.</span>
+  </div>
+</footer>
+
+<script>
+  // Shrink header on scroll
+  const hdr = document.getElementById('top');
+  const onScroll = () => hdr.classList.toggle('small', window.scrollY > 40);
+  addEventListener('scroll', onScroll, {passive:true}); onScroll();
+
+  // Reveal on scroll (staggered)
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting){ e.target.classList.add('show'); io.unobserve(e.target); }
+  }), {threshold:.15, rootMargin:'0px 0px -40px 0px'});
+  document.querySelectorAll('.rv').forEach((el,i) => { el.style.transitionDelay = (i%2)*0.08+'s'; io.observe(el); });
+
+  // Highlight the nav link for the section in view
+  const links = [...document.querySelectorAll('.nav a')];
+  const so = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#'+e.target.id));
+  }), {rootMargin:'-45% 0px -50% 0px'});
+  document.querySelectorAll('section[id]').forEach(s => so.observe(s));
+</script>
 </body>
 </html>
