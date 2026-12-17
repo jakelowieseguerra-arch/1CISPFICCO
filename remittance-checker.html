@@ -124,19 +124,100 @@
   .hidden{display:none}
   footer.copy{text-align:center;color:var(--muted);font-size:12.5px;padding:14px 16px 18px}
   footer.note{max-width:1280px;margin:0 auto;padding:8px 24px 32px;color:var(--muted);font-size:13px}
+
+  /* ===== New look (matches home page) ===== */
+  :root{--sh:0 1px 2px rgba(18,40,80,.06),0 4px 16px rgba(18,40,80,.06);--sh-hi:0 2px 4px rgba(18,40,80,.08),0 14px 34px rgba(18,58,128,.16);--ease:cubic-bezier(.22,.8,.26,1);--bg:#f3f5f9;--line:#e1e5ec}
+  @media (prefers-color-scheme: dark){:root{--bg:#0f141b;--card:#18202a;--line:#283240;--sh:0 1px 2px rgba(0,0,0,.3);--sh-hi:0 14px 34px rgba(0,0,0,.45)}}
+  html{scroll-behavior:smooth}
+  body{font-size:15.5px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  .top{position:sticky;top:0;z-index:10;display:block;padding:0;border:0;box-shadow:0 2px 14px rgba(18,58,128,.22)}
+  .top::after{content:"";display:block;height:4px;background:linear-gradient(90deg,var(--ye) 0 34%,var(--rd) 34% 67%,var(--gy) 67%)}
+  .top-in{max-width:1280px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:14px 24px;transition:padding .35s var(--ease)}
+  .brand{display:flex;align-items:center;gap:14px;color:#fff;text-decoration:none}
+  .lg{width:44px;height:44px;transition:width .35s var(--ease),height .35s var(--ease)}
+  .t1{font-size:19px}
+  .nav a{position:relative;font-size:14px;padding:10px 14px;border-radius:8px;transition:background .2s}
+  .nav a::after{content:"";position:absolute;left:14px;right:14px;bottom:5px;height:2px;border-radius:2px;background:var(--ye);transform:scaleX(0);transform-origin:left;transition:transform .3s var(--ease)}
+  .nav a:hover{background:rgba(255,255,255,.12)} .nav a:hover::after{transform:scaleX(1)}
+  .top.small .top-in{padding-top:8px;padding-bottom:8px} .top.small .lg{width:36px;height:36px}
+
+  .hero{position:relative;overflow:hidden;margin:0;padding:0;border:0;border-radius:0;color:#fff;background:linear-gradient(135deg,var(--brand-dk) 0%,#1e4fa0 55%,var(--brand-lt) 100%)}
+  .hero::after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.10) 1px,transparent 1px);background-size:22px 22px;-webkit-mask-image:linear-gradient(90deg,transparent 30%,#000);mask-image:linear-gradient(90deg,transparent 30%,#000)}
+  .hero-in{position:relative;z-index:1;max-width:1280px;margin:0 auto;padding:44px 24px 96px}
+  .hero h1{margin:18px 0 10px;color:#fff;font-size:clamp(28px,4vw,40px);line-height:1.12;letter-spacing:-.02em}
+  .hero p{color:#fff;opacity:.86;font-size:17px;max-width:60ch}
+  .back{display:inline-flex;align-items:center;gap:8px;color:#fff;text-decoration:none;font:600 13px/1 system-ui,sans-serif;padding:8px 12px 8px 10px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);transition:background .2s}
+  .back svg{width:15px;height:15px;transition:transform .25s var(--ease)}
+  .back:hover{background:rgba(255,255,255,.2)} .back:hover svg{transform:translateX(-3px)}
+  .blob{position:absolute;border-radius:50%;pointer-events:none}
+  .b1{width:380px;height:380px;right:-110px;top:-150px;background:#fff;opacity:.07;animation:float 14s ease-in-out infinite}
+  .b2{width:220px;height:220px;right:18%;bottom:-140px;background:var(--rd);opacity:.16;animation:float 18s ease-in-out infinite reverse}
+  @keyframes float{0%,100%{transform:translate(0,0)}50%{transform:translate(-22px,20px)}}
+  .in{opacity:0;transform:translateY(18px);animation:rise .8s var(--ease) forwards}
+  .d1{animation-delay:.05s}.d2{animation-delay:.16s}.d3{animation-delay:.27s}.d4{animation-delay:.4s}
+  @keyframes rise{to{opacity:1;transform:none}}
+
+  main{padding:0 24px 24px}
+  .panel{position:relative;z-index:2;margin-top:-56px;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh-hi);padding:28px}
+  .drop{margin:0;border-radius:14px;padding:26px;background:color-mix(in srgb,var(--brand) 4%,var(--card));transition:border-color .2s,background .2s,transform .25s var(--ease)}
+  .drop:hover,.drop.over{background:color-mix(in srgb,var(--brand) 8%,var(--card));transform:translateY(-2px)}
+  .drop.over{transform:scale(1.01)}
+  .drop h2{font-size:17px;margin-bottom:6px}
+  .flist li{animation:rise .45s var(--ease) both}
+  .row{margin:22px 0 0;gap:14px}
+  label.dep input{padding:10px 12px;border-radius:10px;transition:border-color .2s,box-shadow .2s;background:var(--card);color:var(--ink)}
+  label.dep input:focus{outline:0;border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 22%,transparent)}
+  button{border-radius:10px;padding:11px 20px;transition:transform .2s var(--ease),box-shadow .2s,background .2s,filter .2s}
+  button:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(18,58,128,.25)}
+  button.ghost:not(:disabled):hover{box-shadow:none;background:color-mix(in srgb,var(--brand) 8%,transparent)}
+  button.ghost{border-radius:10px}
+  .row2{margin:12px 0 0}
+  .privacy{display:flex;align-items:center;gap:8px;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+  .privacy svg{width:16px;height:16px;flex:none;color:var(--pass)}
+  #status{margin:22px 0 0}
+  #out:not(.hidden){display:block;margin-top:28px;animation:rise .6s var(--ease) both}
+  .verdict{border-radius:16px;padding:22px 24px;margin:0 0 20px;font-size:18px}
+  .kpis{gap:14px;margin-bottom:24px}
+  .kpi{border-radius:14px;padding:16px 18px;box-shadow:var(--sh);transition:transform .25s var(--ease),box-shadow .25s}
+  .kpi:hover{transform:translateY(-3px);box-shadow:var(--sh-hi)}
+  .kpi b{font-size:21px}
+  .kpis .kpi{animation:rise .55s var(--ease) both}
+  .kpis .kpi:nth-child(2){animation-delay:.06s}.kpis .kpi:nth-child(3){animation-delay:.12s}.kpis .kpi:nth-child(4){animation-delay:.18s}
+  .checks li:not(.gbar):not(.gpanel):not(.ghead){border-radius:10px;padding:12px 16px;box-shadow:var(--sh)}
+  .gpanel:not(.hidden) .checks li{animation:rise .4s var(--ease) both}
+  .gbtn{border-radius:10px;transition:transform .2s var(--ease),opacity .2s,background .2s}
+  .gbtn:hover{transform:translateY(-2px)}
+  .gcard{border-radius:16px;padding:20px 22px;box-shadow:var(--sh);margin-bottom:24px}
+  h3{font-size:17px;margin:30px 0 10px}
+  .pbhead{margin-top:30px}
+  table{border-radius:12px}
+  .pbwrap,.lcwrap{border-radius:8px}
+  footer.note{padding:24px 24px 8px}
+  footer.copy{margin-top:40px;border-top:1px solid var(--line);padding:0;text-align:left}
+  .foot{max-width:1280px;margin:0 auto;padding:24px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:14px}
+  .foot img{width:24px;height:24px;border-radius:50%;vertical-align:middle;margin-right:10px}
+  @media (max-width:720px){.t2{display:none}.hero-in{padding:32px 20px 84px}main{padding:0 14px 20px}.panel{padding:18px;border-radius:16px}.drop{padding:18px}label.dep input{width:100%!important}label.dep{flex:1 1 100%}}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}.in{opacity:1;transform:none}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
-<header class="top">
-  <img class="lg" src="logo.png" alt="1CISP logo">
-  <div><div class="t1">FICCO</div><div class="t2">1 Cooperative Insurance System of the Philippines</div></div>
-  <nav class="nav"><a href="index.html">Home</a></nav>
+<header class="top" id="hdr">
+  <div class="top-in">
+    <a href="index.html" class="brand"><img class="lg" src="logo.png" alt="1CISP logo">
+    <div><div class="t1">FICCO</div><div class="t2">1 Cooperative Insurance System of the Philippines</div></div></a>
+    <nav class="nav"><a href="index.html">Home</a></nav>
+  </div>
 </header>
+<section class="hero">
+  <div class="blob b1"></div><div class="blob b2"></div>
+  <div class="hero-in">
+    <a class="back in d1" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>All tools</a>
+    <h1 class="in d2">Monthly Remittance Checker</h1>
+    <p class="in d3">Load a branch's monthly workbooks to check the premium remittance before it is deposited and submitted.</p>
+  </div>
+</section>
 <main>
-  <section class="hero">
-    <h1>Monthly Remittance Checker</h1>
-    <p>Load a branch's monthly workbooks to check the premium remittance before it is deposited and submitted.</p>
-  </section>
+  <div class="panel in d4">
   <label class="drop" id="drop">
     <h2>Remittance workbooks</h2>
     <p>Drop or choose the branch's <b>1CISP Life Report</b>, its <b>LPPI &amp; SII Report</b>, or both. Each file is recognised by its sheets, and the check runs with whichever you add.</p>
@@ -153,7 +234,8 @@
     <button id="run" disabled>Check remittance</button>
   </div>
   <div class="row2"><button id="clear" class="ghost" disabled>Clear</button></div>
-  <p class="privacy">Your files are read in this browser only. Nothing is uploaded or stored.</p>
+  <p class="privacy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Your files are read in this browser only. Nothing is uploaded or stored.</p>
+  </div>
   <div id="status"></div>
   <section id="out" class="hidden">
     <div id="verdict" class="verdict"></div>
@@ -1067,7 +1149,9 @@ $('clear').addEventListener('click', () => {
 });
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 </script>
-<div style="height:5px;background:linear-gradient(90deg,#f2c200 0 34%,#c8262f 34% 67%,#9aa3ae 67%)"></div>
-<footer class="copy">© 2026 JLJS. All rights reserved.</footer>
+<footer class="copy"><div class="foot"><span><img src="logo.png" alt="">Developed by JLJS</span><span>© 2026 JLJS. All rights reserved.</span></div></footer>
+<script>
+  (function(){var h=document.getElementById('hdr');function f(){h.classList.toggle('small',window.scrollY>40)}addEventListener('scroll',f,{passive:true});f();})();
+</script>
 </body>
 </html>
