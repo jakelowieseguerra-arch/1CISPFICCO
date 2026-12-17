@@ -12,6 +12,13 @@ Live site: https://jakelowieseguerra-arch.github.io/1CISPFICCO/
 
 Newest first. Dates are Manila time. **Open this version** shows the page exactly as it was after that revision (via the free raw.githack viewer — click **Open the page** on its "One more step" screen); **See the changes** shows what was edited on GitHub.
 
+### 2026-12-17 — Remittance Checker tables restyled (revision 26)
+[Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/f98e661df650dc33f270bd5d0399304fcde7f79e/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/f98e661df650dc33f270bd5d0399304fcde7f79e)
+
+- Plan breakdown and LPPI computation tables now match the site: rounded cards, the site's font, 1CISP stripe in place of the yellow band, deep-blue totals row, row highlight on hover, greyed-out empty plans.
+- LPPI rows use soft tints (Single green, Joint blue, totals bold green, FICA red); Overall total has a blue rule above it.
+- Both tables now follow dark mode. Numbers, columns and Copy Values are unchanged.
+
 ### 2026-12-17 — Remittance Checker redesign (revision 25)
 [Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/c5b7a8222efd9ec96a5f88a1a0140ec54ff2e013/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/c5b7a8222efd9ec96a5f88a1a0140ec54ff2e013)
 
