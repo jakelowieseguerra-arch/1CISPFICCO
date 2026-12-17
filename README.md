@@ -2,7 +2,7 @@
 
 Website for 1CISP · FICCO, hosted free on GitHub Pages.
 
-- `index.html` — home page (About, Tools, Services, Contact)
+- `index.html` — home page (Tools, Contact)
 - `remittance-checker.html` — Monthly Remittance Checker (reads the branch's Excel reports in the browser; files are never uploaded)
 - `logo.png` — 1CISP logo
 
@@ -11,6 +11,21 @@ Website for 1CISP · FICCO, hosted free on GitHub Pages.
 Live site: https://jakelowieseguerra-arch.github.io/1CISPFICCO/
 
 Newest first. Dates are Manila time. **Open this version** shows the page exactly as it was after that revision (via the free raw.githack viewer — click **Open the page** on its "One more step" screen); **See the changes** shows what was edited on GitHub.
+
+### 2026-12-17 — Remittance Checker redesign (revision 25)
+[Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/c5b7a8222efd9ec96a5f88a1a0140ec54ff2e013/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/c5b7a8222efd9ec96a5f88a1a0140ec54ff2e013)
+
+- New look matching the home page: shrinking sticky header, blue banner with an "All tools" back button, and the upload area in one card.
+- Motion: banner fades in, the drop box lifts when a file is dragged over it, results and total boxes fade in one after another, buttons and cards lift on hover. Turned off for devices set to reduce motion.
+- How the checker works is unchanged.
+
+### 2026-12-17 — Home page redesign (revision 24)
+[Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/7589bf11d366afa16d7646f41b6644b844bdd54f/index.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commit/7589bf11d366afa16d7646f41b6644b844bdd54f)
+
+- New full-width blue banner with the headline "Work faster. Serve better." and buttons to open the checker or jump to Contact.
+- Removed the placeholder Services section; About moved into the footer. Menu now shows Tools and Contact.
+- Motion: banner entrance, sections slide in on scroll, header shrinks on scroll, active menu link underlined, cards and buttons lift on hover.
+- More spacing between sections and inside cards; contact details laid out with icons and a tap-to-call phone number.
 
 ### 2026-12-16 — Remittance Checker, revision 23
 [Open this version](https://raw.githack.com/jakelowieseguerra-arch/1CISPFICCO/f58e268e5b22ccbec11cead83d35625bf74405e1/remittance-checker.html) · [See the changes](https://github.com/jakelowieseguerra-arch/1CISPFICCO/commits/main)
